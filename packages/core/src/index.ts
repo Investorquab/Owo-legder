@@ -7,6 +7,7 @@ export * from "./packs/ng-2026";
 export * from "./packs/types";
 export * from "./packs/uk-2026";
 export * from "./packs/uk-match";
+export * from "./packs/za-2027";
 export * from "./rates/cbn-nfem";
 export * from "./rates/hmrc-monthly";
 export * from "./types";

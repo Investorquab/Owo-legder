@@ -9,12 +9,12 @@ export interface PackRule {
 
 export interface PackMeta {
   id: string;
-  country: "NG" | "GB";
+  country: "NG" | "GB" | "ZA";
   name: string;
   taxYear: { start: string; end: string };
   /** The fixed UTC offset used to place an event on a calendar date in this country. */
   utcOffsetMinutes: number;
-  homeCurrency: "NGN" | "GBP";
+  homeCurrency: "NGN" | "GBP" | "ZAR";
   rules: PackRule[];
   sources: string[];
 }
