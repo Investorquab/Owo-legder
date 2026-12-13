@@ -9,7 +9,7 @@ Built for Superteam's Long Tail hackathon (CoinGecko API x Superteam), Consumer 
 | Packs     | Nigeria 2026 (FIFO in dollars, CBN NFEM naira rate, Nigeria Tax Act 2025 bands); UK 2026 to 2027 (same day, 30 day and section 104 pool, HMRC monthly pound rate) |
 | Data      | CoinGecko onchain API: wallet trades, wallet transfers, pool minute candles, token metadata. Solana RPC: SOL moves, memo transactions                             |
 | On Solana | Free ed25519 signatures prove each wallet is yours; an optional memo transaction writes the report's fingerprint on chain                                         |
-| Tests     | 102 passing: engine and packs 50, data layer 12, web app 40 (`pnpm check`)                                                                                        |
+| Tests     | 115 passing: engine and packs 50, data layer 14, web app 51 (`pnpm check`); internal security audit in [audit.md](audit.md)                                       |
 | Stack     | TypeScript, Next.js 15, React 19, decimal.js, tweetnacl, @solana/web3.js; pnpm workspace                                                                          |
 | Licence   | MIT                                                                                                                                                               |
 
@@ -127,6 +127,8 @@ flowchart LR
 - Nothing is stored: no database and no accounts, and the app writes no logs of its own. Wallet histories are cached in server memory for up to three hours. The group, the income you enter and the signatures live in the report link, so anyone you send the link to sees the report, and a host's request logs can hold it.
 - The app never asks for a private key or seed phrase. Signing a message sends nothing; the memo transaction is built in the browser and signed in your wallet, where you see it before approving.
 - CSV cells that start with `=`, `+`, `-` or `@` are escaped so a spreadsheet does not run them.
+- Each request's cost is bounded: at most 8 wallets per group, 40 pages per CoinGecko window, SOL moves from the newest 500 transactions per wallet, and 16 new wallets per visitor and 300 in total per hour (set with `OWO_WALLETS_PER_VISITOR` and `OWO_WALLETS_PER_HOUR`).
+- An internal audit, with its five findings and fixes, is in [audit.md](audit.md). No independent audit has been done.
 
 ## Run it locally
 
@@ -171,6 +173,7 @@ packages/sources/    CoinGecko and Solana RPC clients
 - Nigeria: you enter other income after reliefs yourself; reliefs, deductions and losses from earlier years are not worked out. UK: income from crypto (airdrops, rewards) is listed but not taxed, and losses from earlier years are not entered yet.
 - The CBN rate table ends on 11 Dec 2026 and the HMRC table on Dec 2026; later dates show a missing-rate notice.
 - Wallet trades and transfers need a paid CoinGecko plan.
+- A wallet with more than 500 transactions in the period has only its newest 500 read for SOL moves, and the report says so. A wallet with more than 12,000 trades in one month is not read.
 - The memo transaction has been built and signed in tests, not yet sent from a wallet on mainnet.
 
 ## Credits and licence
