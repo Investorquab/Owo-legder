@@ -1,0 +1,12 @@
+# A CLI deploy uploads the local folder and does not read .gitignore. Keep private files out.
+private
+CLAUDE.local.md
+.claude
+.env
+.env.*
+**/.env
+**/.env.*
+!**/.env.example
+node_modules
+**/node_modules
+**/.next
