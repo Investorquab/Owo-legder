@@ -17,12 +17,15 @@ export function Count({
   delayMs?: number;
   ms?: number;
 }) {
-  const [n, setN] = useState(from);
+  // The page arrives with the final number, so it is right without script, in previews and in
+  // screenshots. Once the page runs, the number goes back to where it started and runs to it.
+  const [n, setN] = useState(to);
   useEffect(() => {
     if (from === to || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       setN(to);
       return;
     }
+    setN(from);
     let frame = 0;
     const start = performance.now() + delayMs;
     const tick = (now: number) => {
