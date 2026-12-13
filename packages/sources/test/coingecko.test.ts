@@ -1,0 +1,196 @@
+import { D, readLedger, SOL_MINT } from "@owo/core";
+import { afterEach, describe, expect, it } from "vitest";
+import { CoinGecko, isoMinute, windows } from "../src/coingecko";
+import { HttpError, redact } from "../src/http";
+import { walletEvents } from "../src/normalize";
+import { candleAt, fillSwapPrices } from "../src/pricing";
+import { SolanaRpc, solTransfers } from "../src/rpc";
+import { fixture, type StandIn, standIn } from "./stand-in";
+
+const MAIN = "MainWa11et1111111111111111111111111111111111";
+const BOT = "BotWa11et22222222222222222222222222222222222";
+const BONK = "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263";
+const noWait = { retries: 3, baseDelayMs: 1, sleep: async () => {} };
+
+let server: StandIn | undefined;
+afterEach(async () => {
+  await server?.close();
+  server = undefined;
+});
+
+describe("30-day windows", () => {
+  it("splits a year into windows of at most 30 days with no gaps", () => {
+    const from = Date.parse("2026-01-01T00:00:00Z");
+    const to = Date.parse("2027-01-01T00:00:00Z");
+    const w = windows(from, to);
+    expect(w).toHaveLength(13);
+    expect(w[0]?.[0]).toBe(from);
+    expect(w.at(-1)?.[1]).toBe(to);
+    for (let i = 1; i < w.length; i++) expect(w[i]?.[0]).toBe(w[i - 1]?.[1]);
+    expect(isoMinute(from)).toBe("2026-01-01T00:00");
+  });
+});
+
+describe("CoinGecko client against a local stand-in", () => {
+  it("pages with the cursor, sends the key as a header, and asks for anomalous trades", async () => {
+    server = await standIn((url) =>
+      url.pathname.endsWith("/trades")
+        ? {
+            json: fixture(
+              url.searchParams.get("cursor") === "cursor-2" ? "trades-page2.json" : "trades-page1.json",
+            ),
+          }
+        : { status: 404, json: {} },
+    );
+    const cg = new CoinGecko({ apiKey: "test-key", plan: "pro", baseUrl: server.url, retry: noWait });
+    const from = Date.parse("2026-01-01T00:00:00Z");
+    const trades = await cg.walletTrades("solana", MAIN, from, from + 10 * 86_400_000);
+    expect(trades.map((t) => t.attributes.tx_hash)).toEqual(["sigA", "sigB"]);
+    expect(server.hits).toHaveLength(2);
+    expect(server.hits[0]?.headers["x-cg-pro-api-key"]).toBe("test-key");
+    expect(server.hits[0]?.query.get("include_anomalous")).toBe("true");
+    expect(server.hits[0]?.query.get("per_page")).toBe("300");
+    expect(server.hits[0]?.query.get("from")).toBe("2026-01-01T00:00");
+    expect(server.hits[1]?.query.get("cursor")).toBe("cursor-2");
+  });
+
+  it("waits and retries when rate limited, then gives up with the key removed from the error", async () => {
+    let n = 0;
+    server = await standIn(() =>
+      ++n < 3 ? { status: 429, json: { error: "slow down" } } : { json: { data: [] } },
+    );
+    const cg = new CoinGecko({ apiKey: "k", plan: "demo", baseUrl: server.url, retry: noWait });
+    await expect(cg.tokens("solana", [BONK])).resolves.toEqual([]);
+    expect(server.hits[0]?.headers["x-cg-demo-api-key"]).toBe("k");
+
+    await server.close();
+    server = await standIn(() => ({ status: 401, json: { error: "bad key" } }));
+    const bad = new CoinGecko({ apiKey: "k", plan: "pro", baseUrl: server.url, retry: noWait });
+    await expect(bad.tokens("solana", [BONK])).rejects.toBeInstanceOf(HttpError);
+    expect(redact("https://x/y?x_cg_pro_api_key=secret&a=1")).toBe(
+      "https://x/y?x_cg_pro_api_key=REDACTED&a=1",
+    );
+  });
+
+  it("refuses to start without a key", () => {
+    expect(() => new CoinGecko({ apiKey: "", plan: "pro" })).toThrow();
+  });
+});
+
+describe("normalising CoinGecko data into events", () => {
+  it("turns trades into swaps, drops the swap's own transfers, and reads amount_raw when amount is null", () => {
+    const trades = [
+      ...(fixture("trades-page1.json") as { data: never[] }).data,
+      ...(fixture("trades-page2.json") as { data: never[] }).data,
+    ];
+    const transfers = (fixture("transfers.json") as { data: never[] }).data;
+    const book = new Map();
+    const events = walletEvents(MAIN, trades, transfers, [], book);
+    const swaps = events.filter((e) => e.kind === "swap");
+    const moves = events.filter((e) => e.kind === "transfer");
+    expect(swaps).toHaveLength(2);
+    // sigA's inbound transfer is the swap's leg, so only sigC remains.
+    expect(moves.map((m) => m.sig)).toEqual(["sigC"]);
+    const out = moves[0];
+    if (out?.kind !== "transfer") throw new Error("expected a transfer");
+    expect(out.leg.amount.toString()).toBe("1000000");
+    expect(out.counterparty).toBe(BOT);
+    // First swap: 100 USDC at $1 each for 4,000,000 BONK at $0.000025.
+    const first = swaps[0];
+    if (first?.kind !== "swap") throw new Error("expected a swap");
+    expect(first.sold.usd?.toString()).toBe("100");
+    expect(first.bought.usd?.toString()).toBe("100");
+    expect(first.bought.symbol).toBe("Bonk");
+    // The anomalous swap keeps no trade price.
+    const second = swaps[1];
+    if (second?.kind !== "swap") throw new Error("expected a swap");
+    expect(second.sold.usd).toBeNull();
+    expect(second.sold.price.kind).toBe("missing");
+  });
+
+  it("prices an anomalous swap from the pool's minute candle", async () => {
+    server = await standIn((url) => ({
+      json: url.pathname.includes("/ohlcv/minute") ? fixture("ohlcv.json") : {},
+    }));
+    const cg = new CoinGecko({ apiKey: "k", plan: "pro", baseUrl: server.url, retry: noWait });
+    const trades = (fixture("trades-page2.json") as { data: never[] }).data;
+    const events = walletEvents(MAIN, trades, [], [], new Map());
+    const swaps = await fillSwapPrices(
+      cg,
+      "solana",
+      events.filter((e) => e.kind === "swap"),
+    );
+    const s = swaps[0];
+    expect(s?.sold.price).toEqual({
+      kind: "candle",
+      pool: "PoolBonkUsdc111111111111111111111111111111",
+      minute: 1767348000,
+    });
+    // 1,000,000 BONK at a close of $0.00004.
+    expect(s?.sold.usd?.toString()).toBe("40");
+    expect(server.hits[0]?.query.get("token")).toBe(BONK);
+    expect(server.hits[0]?.query.get("before_timestamp")).toBe("1767348000");
+  });
+
+  it("finds the candle for the minute of the event", () => {
+    const list = (fixture("ohlcv.json") as { data: { attributes: { ohlcv_list: never[] } } }).data.attributes
+      .ohlcv_list;
+    expect(candleAt(list, 1767348030)?.[0]).toBe(1767348000);
+    expect(candleAt(list, 1767347999)?.[0]).toBe(1767347940);
+  });
+});
+
+describe("SOL transfers from Solana RPC", () => {
+  it("reads system transfers and skips wraps into the wallet's own token account", () => {
+    const tx = fixture("sol-transfer-tx.json") as never;
+    const [t] = solTransfers(MAIN, tx);
+    expect(t?.leg.mint).toBe(SOL_MINT);
+    expect(t?.leg.amount.toString()).toBe("2.5");
+    expect(t?.direction).toBe("out");
+    expect(t?.counterparty).toBe(BOT);
+    const wrap = structuredClone(fixture("sol-transfer-tx.json")) as {
+      transaction: { message: { instructions: unknown[] } };
+    };
+    wrap.transaction.message.instructions.push({
+      program: "spl-token",
+      parsed: { type: "syncNative", info: {} },
+    });
+    expect(solTransfers(MAIN, wrap as never)).toEqual([]);
+  });
+
+  it("pages signatures backwards and keeps only the window", async () => {
+    server = await standIn((_url, body) => {
+      const req = JSON.parse(body) as { params: [string, { before?: string }] };
+      const before = req.params[1].before;
+      const page =
+        before === undefined
+          ? [
+              { signature: "s3", blockTime: 300, err: null },
+              { signature: "s2", blockTime: 200, err: { fail: 1 } },
+            ]
+          : before === "s2"
+            ? [{ signature: "s1", blockTime: 100, err: null }]
+            : [];
+      return { json: { jsonrpc: "2.0", id: 1, result: page } };
+    });
+    const rpc = new SolanaRpc(server.url, { retry: noWait });
+    const sigs = await rpc.signatures(MAIN, 150, 400);
+    expect(sigs.map((s) => s.signature)).toEqual(["s3"]);
+  });
+
+  it("carries a SOL move between two group wallets without a sale", () => {
+    const tx = fixture("sol-transfer-tx.json") as never;
+    const out = solTransfers(MAIN, tx);
+    const into = solTransfers(BOT, tx);
+    const r = readLedger({
+      wallets: [
+        { address: MAIN, label: "Main", proof: "signed" },
+        { address: BOT, label: "Bot", proof: "signed" },
+      ],
+      events: [...out, ...into],
+      opening: [{ wallet: MAIN, mint: SOL_MINT, symbol: "SOL", qty: D(5), costUsd: D(500), acquiredAt: 0 }],
+    });
+    expect(r.moves).toEqual([expect.objectContaining({ from: MAIN, to: BOT, paired: true })]);
+    expect(r.disposals).toHaveLength(0);
+  });
+});
