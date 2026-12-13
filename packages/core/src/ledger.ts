@@ -270,9 +270,13 @@ function applySwap(book: FifoBook, reading: Reading, e: SwapEvent): void {
     costFromOtherWallet: known.some((s) => s.wallet !== null && s.wallet !== e.wallet),
   });
 
-  const boughtValue = isMarketPriced(e.bought) ? e.bought.usd : proceeds.usd;
-  const cost = boughtValue === null ? null : boughtValue.plus(e.feeUsd ?? ZERO);
-  book.add(lotFrom(e.id, e.wallet, e.time, e.bought, cost, "swap"));
+  book.add(lotFrom(e.id, e.wallet, e.time, e.bought, swapCostUsd(e), "swap"));
+}
+
+/** The USD cost of what a swap bought: its own market value, else the proceeds, plus the fee. */
+export function swapCostUsd(e: SwapEvent): Decimal | null {
+  const value = isMarketPriced(e.bought) ? e.bought.usd : swapProceeds(e).usd;
+  return value === null ? null : value.plus(e.feeUsd ?? ZERO);
 }
 
 /**
@@ -290,7 +294,8 @@ function isMarketPriced(leg: Leg): leg is Leg & { usd: Decimal } {
   return leg.usd !== null && (leg.price.kind === "trade" || leg.price.kind === "candle");
 }
 
-function legValue(leg: Leg): Decimal | null {
+/** The USD value of a leg; a nil-priced leg is worth zero. */
+export function legValue(leg: Leg): Decimal | null {
   if (leg.price.kind === "nil") return ZERO;
   return leg.usd;
 }

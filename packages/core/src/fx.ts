@@ -60,3 +60,32 @@ export function parseRateCsv(text: string, meta: Omit<RateTable, "rows">): RateT
 export function localDate(unixSeconds: number, utcOffsetMinutes: number): string {
   return new Date((unixSeconds + utcOffsetMinutes * 60) * 1000).toISOString().slice(0, 10);
 }
+
+/**
+ * The rate for the calendar month that holds `date`, from a table with one row per month dated
+ * the 1st (HMRC monthly rates). Refuses a month the table does not have, so a missing month is
+ * never filled with a neighbour's rate.
+ */
+export function monthlyRateOn(table: RateTable, date: string): RateUsed {
+  const month = `${date.slice(0, 7)}-01`;
+  const row = table.rows.find((r) => r.date === month);
+  if (!row) throw new RateGapError(`${table.id} has no rate for the month of ${date}`);
+  return { table: table.id, asked: date, date: row.date, rate: row.rate };
+}
+
+/** The calendar date of a unix time in an IANA time zone (for example Europe/London), as YYYY-MM-DD. */
+export function zonedDate(unixSeconds: number, timeZone: string): string {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(new Date(unixSeconds * 1000));
+  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? "";
+  return `${get("year")}-${get("month")}-${get("day")}`;
+}
+
+/** Adds whole days to a YYYY-MM-DD date. */
+export function addDays(date: string, days: number): string {
+  return new Date(Date.parse(`${date}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
+}
