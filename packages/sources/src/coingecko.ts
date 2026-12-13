@@ -168,7 +168,7 @@ export class CoinGecko {
     });
   }
 
-  /** Token transfers in and out of a wallet. Native SOL is not covered by this endpoint. */
+  /** Token transfers in and out of a wallet. Native SOL comes back under the System program id; the normaliser maps it to SOL. */
   async walletTransfers(
     network: string,
     address: string,

@@ -97,7 +97,7 @@ export class SolanaRpc {
 
 /**
  * Plain SOL transfers to or from `wallet` in one transaction: system program `transfer`
- * instructions, top level and inner. CoinGecko's transfer endpoint does not carry native SOL.
+ * instructions, top level and inner. CoinGecko also returns native SOL; the normaliser keeps one copy per transaction.
  */
 export function solTransfers(wallet: string, tx: ParsedTransaction): TransferEvent[] {
   if (!tx.meta || tx.meta.err || tx.blockTime === null) return [];

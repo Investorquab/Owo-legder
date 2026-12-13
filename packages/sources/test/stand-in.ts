@@ -6,6 +6,8 @@ import { join } from "node:path";
 
 export const fixture = (name: string): unknown =>
   JSON.parse(readFileSync(join(import.meta.dirname, "fixtures", "synthetic", name), "utf8"));
+export const recorded = (name: string): unknown =>
+  JSON.parse(readFileSync(join(import.meta.dirname, "fixtures", "recorded", name), "utf8"));
 
 export type Route = (
   url: URL,

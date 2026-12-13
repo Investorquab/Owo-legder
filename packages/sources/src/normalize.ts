@@ -17,6 +17,16 @@ export interface TokenInfo {
 
 export type TokenBook = Map<string, TokenInfo>;
 
+/**
+ * CoinGecko's transfer endpoint returns native SOL moves under the System program id
+ * (seen in real responses, 13 Dec 2026). The engine knows SOL by its wrapped mint.
+ */
+export const NATIVE_SOL = "11111111111111111111111111111111";
+
+function mintOf(address: string): string {
+  return address === NATIVE_SOL ? SOL_MINT : address;
+}
+
 export function seconds(iso: string): number {
   return Math.floor(Date.parse(iso) / 1000);
 }
@@ -84,6 +94,7 @@ export function transfersToEvents(
     if (swapSigs.has(a.tx_hash)) continue;
     const qty = transferAmount(t);
     if (qty.lte(0)) continue;
+    const mint = mintOf(a.token_address);
     out.push({
       kind: "transfer",
       id: t.id,
@@ -93,8 +104,8 @@ export function transfersToEvents(
       direction: a.direction,
       counterparty: a.direction === "out" ? a.to_address : a.from_address,
       leg: {
-        mint: a.token_address,
-        symbol: symbolOf(book, a.token_address),
+        mint,
+        symbol: symbolOf(book, mint),
         amount: qty,
         usd: null,
         price: { kind: "missing" },
@@ -108,6 +119,7 @@ export function transfersToEvents(
 export function learnTokens(transfers: CgTransfer[], book: TokenBook): void {
   for (const t of transfers) {
     const a = t.attributes;
+    if (a.token_address === NATIVE_SOL) continue;
     if (a.symbol && !book.has(a.token_address))
       book.set(a.token_address, { symbol: a.symbol, decimals: a.decimals });
   }
@@ -126,9 +138,12 @@ export function walletEvents(
     .filter((t) => t.attributes.tx_from_address === wallet)
     .map((t) => tradeToSwap(wallet, t, book));
   const sigs = new Set(swaps.map((s) => s.sig));
+  const moves = transfersToEvents(wallet, transfers, sigs, book);
+  // SOL moves read from RPC are kept only for transactions CoinGecko did not already return SOL for.
+  const solSigs = new Set(moves.filter((m) => m.leg.mint === SOL_MINT).map((m) => m.sig));
   return [
     ...swaps,
-    ...transfersToEvents(wallet, transfers, sigs, book),
-    ...extra.filter((e) => !sigs.has(e.sig)),
+    ...moves,
+    ...extra.filter((e) => !sigs.has(e.sig) && !(e.leg.mint === SOL_MINT && solSigs.has(e.sig))),
   ];
 }

@@ -5,7 +5,7 @@ import { HttpError, redact } from "../src/http";
 import { walletEvents } from "../src/normalize";
 import { candleAt, fillSwapPrices } from "../src/pricing";
 import { SolanaRpc, solTransfers } from "../src/rpc";
-import { fixture, type StandIn, standIn } from "./stand-in";
+import { fixture, recorded, type StandIn, standIn } from "./stand-in";
 
 const MAIN = "MainWa11et1111111111111111111111111111111111";
 const BOT = "BotWa11et22222222222222222222222222222222222";
@@ -137,6 +137,46 @@ describe("normalising CoinGecko data into events", () => {
       .ohlcv_list;
     expect(candleAt(list, 1767348030)?.[0]).toBe(1767348000);
     expect(candleAt(list, 1767347999)?.[0]).toBe(1767347940);
+  });
+});
+
+describe("native SOL in CoinGecko transfers (real row)", () => {
+  const ME = "D1jViQ9EoaAF84hkwjsF8cGNPzKawh65Wzqr8panBFJM";
+  const OTHER = "2ugbZwoLP5tQdg8vPxDM8xEAg4wLXW5RJ2dvZUGNBALU";
+  const rows = (recorded("transfer-native-sol.json") as { data: never[] }).data;
+  const sig = "5h39Bbuoq7HFNGMahHaShw217KyYM5H25JeU54d9nxo69kPSKddg2KmHG6Wf326AihBWNx6jJsjvSg9WHHZMSoG6";
+
+  it("reads the System program id as SOL", () => {
+    const events = walletEvents(ME, [], rows, [], new Map());
+    expect(events).toHaveLength(1);
+    const e = events[0];
+    if (e?.kind !== "transfer") throw new Error("expected a transfer");
+    expect(e.leg.mint).toBe(SOL_MINT);
+    expect(e.leg.symbol).toBe("SOL");
+    expect(e.leg.amount.toString()).toBe("0.000684893");
+    expect(e.counterparty).toBe(OTHER);
+  });
+
+  it("keeps one SOL move when RPC read the same transaction", () => {
+    const fromRpc = {
+      kind: "transfer" as const,
+      id: `${sig}:sol:2`,
+      wallet: ME,
+      time: 1785356261,
+      sig,
+      direction: "out" as const,
+      counterparty: OTHER,
+      leg: {
+        mint: SOL_MINT,
+        symbol: "SOL",
+        amount: D("0.000684893"),
+        usd: null,
+        price: { kind: "missing" as const },
+      },
+    };
+    const other = { ...fromRpc, id: "otherSig:sol:0", sig: "otherSig" };
+    const events = walletEvents(ME, [], rows, [fromRpc, other], new Map());
+    expect(events.map((e) => e.sig).sort()).toEqual([sig, "otherSig"].sort());
   });
 });
 
