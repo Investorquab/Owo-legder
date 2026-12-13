@@ -1,0 +1,134 @@
+import {
+  type ChainEvent,
+  D,
+  type Decimal,
+  type Leg,
+  type PriceSource,
+  SOL_MINT,
+  type SwapEvent,
+  type TransferEvent,
+} from "@owo/core";
+import type { CgTrade, CgTransfer } from "./coingecko";
+
+export interface TokenInfo {
+  symbol: string;
+  decimals: number | null;
+}
+
+export type TokenBook = Map<string, TokenInfo>;
+
+export function seconds(iso: string): number {
+  return Math.floor(Date.parse(iso) / 1000);
+}
+
+function symbolOf(book: TokenBook, mint: string): string {
+  if (mint === SOL_MINT) return "SOL";
+  return book.get(mint)?.symbol ?? `${mint.slice(0, 4)}…${mint.slice(-4)}`;
+}
+
+function tradeLeg(
+  book: TokenBook,
+  mint: string,
+  amount: string,
+  priceUsd: string | null,
+  anomalous: boolean,
+  ref: string,
+): Leg {
+  const qty = D(amount);
+  const usable = !anomalous && priceUsd !== null && priceUsd !== "" && D(priceUsd).gte(0);
+  const price: PriceSource = usable ? { kind: "trade", ref } : { kind: "missing" };
+  return {
+    mint,
+    symbol: symbolOf(book, mint),
+    amount: qty,
+    usd: usable ? qty.times(D(priceUsd as string)) : null,
+    price,
+  };
+}
+
+/** One CoinGecko wallet trade becomes one swap: the wallet gave `from_token` and got `to_token`. */
+export function tradeToSwap(wallet: string, t: CgTrade, book: TokenBook): SwapEvent {
+  const a = t.attributes;
+  const anomalous = a.is_anomalous === true;
+  return {
+    kind: "swap",
+    id: t.id,
+    wallet,
+    time: seconds(a.block_timestamp),
+    sig: a.tx_hash,
+    pool: a.pool_address,
+    sold: tradeLeg(book, a.from_token_address, a.from_token_amount, a.price_from_in_usd, anomalous, t.id),
+    bought: tradeLeg(book, a.to_token_address, a.to_token_amount, a.price_to_in_usd, anomalous, t.id),
+  };
+}
+
+function transferAmount(t: CgTransfer): Decimal {
+  const a = t.attributes;
+  if (a.amount !== null) return D(a.amount);
+  return D(a.amount_raw).div(D(10).pow(a.decimals ?? 0));
+}
+
+/**
+ * Token transfers become transfer events. Transfers inside a swap's own transaction are the
+ * swap's legs moving through the pool, so they are dropped to avoid counting the swap twice.
+ */
+export function transfersToEvents(
+  wallet: string,
+  transfers: CgTransfer[],
+  swapSigs: Set<string>,
+  book: TokenBook,
+): TransferEvent[] {
+  const out: TransferEvent[] = [];
+  for (const t of transfers) {
+    const a = t.attributes;
+    if (swapSigs.has(a.tx_hash)) continue;
+    const qty = transferAmount(t);
+    if (qty.lte(0)) continue;
+    out.push({
+      kind: "transfer",
+      id: t.id,
+      wallet,
+      time: seconds(a.block_timestamp),
+      sig: a.tx_hash,
+      direction: a.direction,
+      counterparty: a.direction === "out" ? a.to_address : a.from_address,
+      leg: {
+        mint: a.token_address,
+        symbol: symbolOf(book, a.token_address),
+        amount: qty,
+        usd: null,
+        price: { kind: "missing" },
+      },
+    });
+  }
+  return out;
+}
+
+/** Learns symbols and decimals from transfer rows, which carry them. */
+export function learnTokens(transfers: CgTransfer[], book: TokenBook): void {
+  for (const t of transfers) {
+    const a = t.attributes;
+    if (a.symbol && !book.has(a.token_address))
+      book.set(a.token_address, { symbol: a.symbol, decimals: a.decimals });
+  }
+}
+
+/** All events for one wallet, trades first so their signatures can filter the transfers. */
+export function walletEvents(
+  wallet: string,
+  trades: CgTrade[],
+  transfers: CgTransfer[],
+  extra: TransferEvent[],
+  book: TokenBook,
+): ChainEvent[] {
+  learnTokens(transfers, book);
+  const swaps = trades
+    .filter((t) => t.attributes.tx_from_address === wallet)
+    .map((t) => tradeToSwap(wallet, t, book));
+  const sigs = new Set(swaps.map((s) => s.sig));
+  return [
+    ...swaps,
+    ...transfersToEvents(wallet, transfers, sigs, book),
+    ...extra.filter((e) => !sigs.has(e.sig)),
+  ];
+}
