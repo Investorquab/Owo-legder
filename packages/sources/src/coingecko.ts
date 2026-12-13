@@ -1,0 +1,230 @@
+import { defaultRetry, type Fetch, getJson, type RetryOptions } from "./http";
+
+/** One swap from `/onchain/networks/{network}/wallets/{address}/trades`. */
+export interface CgTrade {
+  id: string;
+  type: "trade";
+  attributes: {
+    pool_address: string;
+    pool_dex?: string;
+    block_number: number;
+    block_timestamp: string;
+    tx_hash: string;
+    tx_from_address: string;
+    kind: "buy" | "sell";
+    from_token_address: string;
+    to_token_address: string;
+    from_token_amount: string;
+    to_token_amount: string;
+    price_from_in_usd: string | null;
+    price_to_in_usd: string | null;
+    volume_in_usd?: string | null;
+    is_anomalous?: boolean;
+  };
+}
+
+/** One token transfer from `/onchain/networks/{network}/wallets/{address}/transfers`. */
+export interface CgTransfer {
+  id: string;
+  type: "transfer";
+  attributes: {
+    block_number: number;
+    tx_hash: string;
+    direction: "in" | "out";
+    token_address: string;
+    amount_raw: string;
+    /** Null when the token could not be resolved; use amount_raw / 10^decimals. */
+    amount: string | null;
+    block_timestamp: string;
+    from_address: string;
+    to_address: string;
+    name: string | null;
+    symbol: string | null;
+    decimals: number | null;
+  };
+}
+
+/** [timestamp, open, high, low, close, volume], newest first. */
+export type Candle = [number, number, number, number, number, number];
+
+export interface CgOhlcv {
+  data: { attributes: { ohlcv_list: Candle[] } };
+  meta?: {
+    base?: { address: string; symbol: string };
+    quote?: { address: string; symbol: string };
+  };
+}
+
+export interface CgToken {
+  id: string;
+  attributes: {
+    address: string;
+    name: string | null;
+    symbol: string | null;
+    decimals: number | null;
+    image_url?: string | null;
+    price_usd?: string | null;
+    total_reserve_in_usd?: string | null;
+  };
+}
+
+export interface CgPool {
+  id: string;
+  attributes: {
+    address: string;
+    name?: string;
+    reserve_in_usd?: string | null;
+    volume_usd?: { h24?: string | null } | null;
+  };
+}
+
+interface Page<T> {
+  data: T[];
+  meta?: { next_cursor?: string | null };
+}
+
+export interface CoinGeckoConfig {
+  apiKey: string;
+  /** "pro" for Analyst and paid keys (pro-api host); "demo" for the free Demo key. */
+  plan: "pro" | "demo";
+  fetch?: Fetch;
+  baseUrl?: string;
+  retry?: RetryOptions;
+}
+
+const DAY_MS = 86_400_000;
+
+/** Splits [from, to) into windows of at most `days` days, as the wallet endpoints require. */
+export function windows(fromMs: number, toMs: number, days = 30): Array<[number, number]> {
+  const out: Array<[number, number]> = [];
+  for (let start = fromMs; start < toMs; start += days * DAY_MS) {
+    out.push([start, Math.min(start + days * DAY_MS, toMs)]);
+  }
+  return out;
+}
+
+/** ISO minute string, the form the docs recommend for `from` and `to`. */
+export function isoMinute(ms: number): string {
+  return new Date(ms).toISOString().slice(0, 16);
+}
+
+export class CoinGecko {
+  private readonly fetchFn: Fetch;
+  private readonly base: string;
+  private readonly headers: Record<string, string>;
+  private readonly retry: RetryOptions;
+  /** Calls made, for the report's progress line and for tests. */
+  calls = 0;
+
+  constructor(config: CoinGeckoConfig) {
+    if (!config.apiKey) throw new Error("CoinGecko API key is missing");
+    this.fetchFn = config.fetch ?? ((u, i) => fetch(u, i));
+    this.base =
+      config.baseUrl ??
+      (config.plan === "pro" ? "https://pro-api.coingecko.com/api/v3" : "https://api.coingecko.com/api/v3");
+    this.headers =
+      config.plan === "pro" ? { "x-cg-pro-api-key": config.apiKey } : { "x-cg-demo-api-key": config.apiKey };
+    this.retry = config.retry ?? defaultRetry;
+  }
+
+  async get<T>(path: string, params: Record<string, string | number | boolean | undefined> = {}): Promise<T> {
+    const qs = new URLSearchParams();
+    for (const [k, v] of Object.entries(params)) if (v !== undefined) qs.set(k, String(v));
+    const q = qs.toString();
+    this.calls++;
+    return getJson<T>(this.fetchFn, `${this.base}${path}${q ? `?${q}` : ""}`, this.headers, this.retry);
+  }
+
+  private async allPages<T extends { id: string }>(
+    path: string,
+    params: Record<string, string | number | boolean | undefined>,
+  ): Promise<T[]> {
+    const out: T[] = [];
+    let cursor: string | undefined;
+    do {
+      const page = await this.get<Page<T>>(path, { ...params, cursor });
+      out.push(...page.data);
+      cursor = page.meta?.next_cursor ?? undefined;
+    } while (cursor);
+    return out;
+  }
+
+  /**
+   * Every swap of a wallet between two times. Anomalous trades are included on purpose:
+   * they are still the wallet's sales, and their prices are replaced from the pool's candle.
+   */
+  async walletTrades(network: string, address: string, fromMs: number, toMs: number): Promise<CgTrade[]> {
+    return this.windowed<CgTrade>(`/onchain/networks/${network}/wallets/${address}/trades`, fromMs, toMs, {
+      include_anomalous: true,
+    });
+  }
+
+  /** Token transfers in and out of a wallet. Native SOL is not covered by this endpoint. */
+  async walletTransfers(
+    network: string,
+    address: string,
+    fromMs: number,
+    toMs: number,
+  ): Promise<CgTransfer[]> {
+    return this.windowed<CgTransfer>(
+      `/onchain/networks/${network}/wallets/${address}/transfers`,
+      fromMs,
+      toMs,
+      {},
+    );
+  }
+
+  private async windowed<T extends { id: string }>(
+    path: string,
+    fromMs: number,
+    toMs: number,
+    extra: Record<string, string | number | boolean>,
+  ): Promise<T[]> {
+    const seen = new Map<string, T>();
+    for (const [a, b] of windows(fromMs, toMs)) {
+      const rows = await this.allPages<T>(path, {
+        ...extra,
+        from: isoMinute(a),
+        to: isoMinute(b),
+        per_page: 300,
+      });
+      for (const r of rows) seen.set(r.id, r);
+    }
+    return [...seen.values()];
+  }
+
+  /** One-minute candles for a pool, priced in USD for `token` (a token address, "base" or "quote"). */
+  async poolMinuteCandles(
+    network: string,
+    pool: string,
+    opts: { beforeTimestamp: number; limit?: number; token?: string; includeEmpty?: boolean },
+  ): Promise<CgOhlcv> {
+    return this.get<CgOhlcv>(`/onchain/networks/${network}/pools/${pool}/ohlcv/minute`, {
+      aggregate: 1,
+      before_timestamp: opts.beforeTimestamp,
+      limit: opts.limit ?? 5,
+      currency: "usd",
+      token: opts.token ?? "base",
+      include_empty_intervals: opts.includeEmpty ?? true,
+    });
+  }
+
+  /** Names, symbols and decimals for up to 30 tokens per call. */
+  async tokens(network: string, addresses: string[]): Promise<CgToken[]> {
+    const out: CgToken[] = [];
+    for (let i = 0; i < addresses.length; i += 30) {
+      const batch = addresses.slice(i, i + 30);
+      const res = await this.get<{ data: CgToken[] }>(
+        `/onchain/networks/${network}/tokens/multi/${batch.join(",")}`,
+      );
+      out.push(...res.data);
+    }
+    return out;
+  }
+
+  /** The pools a token trades in, most liquid first. */
+  async tokenPools(network: string, address: string): Promise<CgPool[]> {
+    const res = await this.get<{ data: CgPool[] }>(`/onchain/networks/${network}/tokens/${address}/pools`);
+    return res.data;
+  }
+}

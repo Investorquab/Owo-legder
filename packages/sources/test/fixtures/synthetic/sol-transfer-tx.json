@@ -1,0 +1,27 @@
+{
+  "blockTime": 1767434400,
+  "meta": {
+    "err": null,
+    "innerInstructions": []
+  },
+  "transaction": {
+    "signatures": ["sigSol"],
+    "message": {
+      "instructions": [
+        { "program": "compute-budget", "programId": "ComputeBudget111111111111111111111111111111" },
+        {
+          "program": "system",
+          "programId": "11111111111111111111111111111111",
+          "parsed": {
+            "type": "transfer",
+            "info": {
+              "source": "MainWa11et1111111111111111111111111111111111",
+              "destination": "BotWa11et22222222222222222222222222222222222",
+              "lamports": 2500000000
+            }
+          }
+        }
+      ]
+    }
+  }
+}

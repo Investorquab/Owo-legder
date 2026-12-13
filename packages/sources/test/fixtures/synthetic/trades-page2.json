@@ -1,0 +1,26 @@
+{
+  "data": [
+    {
+      "id": "solana_2_sigB_0_1767348000",
+      "type": "trade",
+      "attributes": {
+        "pool_address": "PoolBonkUsdc111111111111111111111111111111",
+        "pool_dex": "raydium",
+        "block_number": 2,
+        "block_timestamp": "2026-01-02T10:00:00Z",
+        "tx_hash": "sigB",
+        "tx_from_address": "MainWa11et1111111111111111111111111111111111",
+        "kind": "sell",
+        "from_token_address": "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263",
+        "to_token_address": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+        "from_token_amount": "1000000.0",
+        "to_token_amount": "40.0",
+        "price_from_in_usd": null,
+        "price_to_in_usd": null,
+        "volume_in_usd": "40.0",
+        "is_anomalous": true
+      }
+    }
+  ],
+  "meta": { "next_cursor": null }
+}

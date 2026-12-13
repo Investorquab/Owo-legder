@@ -1,0 +1,41 @@
+{
+  "data": [
+    {
+      "id": "solana_3_sigC_0_out",
+      "type": "transfer",
+      "attributes": {
+        "block_number": 3,
+        "tx_hash": "sigC",
+        "direction": "out",
+        "token_address": "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263",
+        "amount_raw": "100000000000",
+        "amount": null,
+        "block_timestamp": "2026-01-03T10:00:00Z",
+        "from_address": "MainWa11et1111111111111111111111111111111111",
+        "to_address": "BotWa11et22222222222222222222222222222222222",
+        "name": "Bonk",
+        "symbol": "Bonk",
+        "decimals": 5
+      }
+    },
+    {
+      "id": "solana_1_sigA_1_in",
+      "type": "transfer",
+      "attributes": {
+        "block_number": 1,
+        "tx_hash": "sigA",
+        "direction": "in",
+        "token_address": "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263",
+        "amount_raw": "400000000000",
+        "amount": "4000000.0",
+        "block_timestamp": "2026-01-01T10:00:00Z",
+        "from_address": "PoolBonkUsdc111111111111111111111111111111",
+        "to_address": "MainWa11et1111111111111111111111111111111111",
+        "name": "Bonk",
+        "symbol": "Bonk",
+        "decimals": 5
+      }
+    }
+  ],
+  "meta": { "next_cursor": null }
+}

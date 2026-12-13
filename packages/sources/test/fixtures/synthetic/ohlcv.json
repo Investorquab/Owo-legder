@@ -1,0 +1,16 @@
+{
+  "data": {
+    "id": "x",
+    "type": "ohlcv_request_response",
+    "attributes": {
+      "ohlcv_list": [
+        [1767348000, 0.00004, 0.000041, 0.000039, 0.00004, 120.5],
+        [1767347940, 0.00004, 0.00004, 0.00004, 0.00004, 0]
+      ]
+    }
+  },
+  "meta": {
+    "base": { "address": "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263", "symbol": "Bonk" },
+    "quote": { "address": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v", "symbol": "USDC" }
+  }
+}
