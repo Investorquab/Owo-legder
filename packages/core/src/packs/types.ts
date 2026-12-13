@@ -3,6 +3,8 @@ export interface PackRule {
   id: string;
   text: string;
   source: string;
+  /** The source's own page, where one was opened and checked. */
+  url?: string;
 }
 
 export interface PackMeta {

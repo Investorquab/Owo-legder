@@ -10,7 +10,15 @@ function Rules({ pack }: { pack: PackMeta }) {
       {pack.rules.map((r) => (
         <li key={r.id} id={r.id}>
           {r.text}
-          <span className="src">{r.source}</span>
+          <span className="src">
+            {r.url ? (
+              <a href={r.url} target="_blank" rel="noreferrer">
+                {r.source}
+              </a>
+            ) : (
+              r.source
+            )}
+          </span>
         </li>
       ))}
     </ul>

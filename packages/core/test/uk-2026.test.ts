@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { monthlyRateOn, zonedDate } from "../src/fx";
 import { D } from "../src/money";
-import { computeUk2026 } from "../src/packs/uk-2026";
+import { computeUk2026, uk2026 } from "../src/packs/uk-2026";
 import { hmrcUsdMonthly } from "../src/rates/hmrc-monthly";
 import type { GroupWallet } from "../src/types";
 import { BONK, BOT, leg, MAIN, move, OLD, opening, STRANGER, swap, USDC } from "./build";
@@ -125,5 +125,13 @@ describe("UK 2026 to 2027", () => {
     expect(r.rows.filter((x) => x.disposal.trade.mint === BONK)).toHaveLength(0);
     expect(r.outflows).toHaveLength(1);
     expect(r.pools.find((p) => p.mint === BONK)?.qty.toString()).toBe("600");
+  });
+});
+
+describe("UK rule sources", () => {
+  it("links every HMRC and gov.uk source to its own page", () => {
+    for (const r of uk2026.rules) {
+      expect(r.url, r.id).toMatch(/^https:\/\/www\.(gov\.uk|trade-tariff\.service\.gov\.uk)\//);
+    }
   });
 });
