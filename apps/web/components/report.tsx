@@ -192,6 +192,7 @@ export function Sales({ view, show, base }: { view: ReportView; show: Show; base
           <a href={base.replace("/r?", "/r/sales.csv?")} download>
             Download CSV
           </a>
+          <Link href={base.replace("/r?", "/r/summary?")}>Tax summary</Link>
         </div>
       </div>
       <div className="card">

@@ -610,3 +610,55 @@ a {
   color: var(--ink);
   background: var(--card);
 }
+
+/* One-page summary */
+.sum-wallets {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.sum-wallets li {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--hair);
+  font-size: 15px;
+}
+.sum-wallets .addr {
+  display: block;
+  overflow-wrap: anywhere;
+  color: var(--muted);
+  font-size: 13px;
+}
+.sum-lines {
+  margin: 0;
+}
+.sum-lines div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--hair);
+}
+.sum-lines dt {
+  margin: 0;
+}
+.sum-lines dd {
+  margin: 0;
+  text-align: right;
+}
+.sum-lines .strong {
+  font-weight: 700;
+  border-bottom: 2px solid var(--ink);
+}
+
+@media print {
+  .top .nav,
+  .no-print {
+    display: none !important;
+  }
+  .summary-page {
+    padding: 0 !important;
+  }
+  .section {
+    break-inside: avoid;
+  }
+}
