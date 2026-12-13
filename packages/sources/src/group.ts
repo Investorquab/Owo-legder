@@ -9,6 +9,8 @@ export interface RawWallet {
   trades: CgTrade[];
   transfers: CgTransfer[];
   sol: TransferEvent[];
+  /** False when the wallet had more SOL moves than one report reads; the newest were read. */
+  solComplete: boolean;
 }
 
 export interface FetchProgress {
@@ -23,6 +25,8 @@ export interface FetchOptions {
   toMs: number;
   /** Read SOL moves from RPC. Off by default for wallets with very long histories. */
   readSol?: boolean;
+  /** Most transactions read from RPC for SOL moves, newest first. Each costs one RPC call. */
+  maxSolTx?: number;
   onProgress?: (p: FetchProgress) => void;
 }
 
@@ -39,17 +43,25 @@ export async function fetchWallet(
   opts.onProgress?.({ wallet: address, step: "transfers" });
   const transfers = await cg.walletTransfers(network, address, opts.fromMs, opts.toMs);
   const sol: TransferEvent[] = [];
+  let solComplete = true;
   if (rpc && opts.readSol !== false) {
     opts.onProgress?.({ wallet: address, step: "sol" });
+    const maxTx = opts.maxSolTx ?? 500;
     const tradeSigs = new Set(trades.map((t) => t.attributes.tx_hash));
-    const sigs = await rpc.signatures(address, Math.floor(opts.fromMs / 1000), Math.floor(opts.toMs / 1000));
-    for (const s of sigs) {
-      if (tradeSigs.has(s.signature)) continue;
+    const found = await rpc.signaturesUpTo(
+      address,
+      Math.floor(opts.fromMs / 1000),
+      Math.floor(opts.toMs / 1000),
+      maxTx + tradeSigs.size,
+    );
+    const others = found.list.filter((s) => !tradeSigs.has(s.signature));
+    solComplete = found.complete && others.length <= maxTx;
+    for (const s of others.slice(0, maxTx)) {
       const tx = await rpc.transaction(s.signature);
       if (tx) sol.push(...solTransfers(address, tx));
     }
   }
-  return { address, trades, transfers, sol };
+  return { address, trades, transfers, sol, solComplete };
 }
 
 /**

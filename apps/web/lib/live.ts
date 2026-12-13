@@ -1,9 +1,10 @@
 // Live data for a wallet group. Runs on the server only: the CoinGecko key never reaches the browser.
 import "server-only";
 import type { ChainEvent } from "@owo/core";
-import { CoinGecko, eventsFor, fetchWallet, type RawWallet, SolanaRpc } from "@owo/sources";
+import { CoinGecko, eventsFor, fetchWallet, type RawWallet, SolanaRpc, TooMuchHistory } from "@owo/sources";
+import { walletBudget } from "./budget";
 
-export type LiveError = "not-configured" | "limit" | "failed";
+export type LiveError = "not-configured" | "limit" | "too-large" | "failed";
 
 export class LiveUnavailable extends Error {
   constructor(readonly reason: LiveError) {
@@ -34,7 +35,7 @@ const MAX_CACHE = 200;
 
 async function wallet(c: Clients, address: string, fromMs: number, toMs: number): Promise<RawWallet> {
   const hit = cache.get(address);
-  if (hit && Date.now() - hit.at < 3 * HOUR) return hit.raw;
+  if (hit && cached(address)) return hit.raw;
   const raw = await fetchWallet(c.cg, c.rpc, address, { fromMs, toMs });
   if (cache.size >= MAX_CACHE) {
     const oldest = [...cache.entries()].sort((a, b) => a[1].at - b[1].at)[0];
@@ -44,17 +45,36 @@ async function wallet(c: Clients, address: string, fromMs: number, toMs: number)
   return raw;
 }
 
-/** Reads every wallet's history from the start of 2025, so earlier purchases give their cost. */
-export async function liveEvents(addresses: string[]): Promise<ChainEvent[]> {
+const cached = (address: string) => {
+  const hit = cache.get(address);
+  return hit !== undefined && Date.now() - hit.at < 3 * HOUR;
+};
+
+export interface LiveRead {
+  events: ChainEvent[];
+  /** Wallets whose SOL moves were read only in part, newest first. */
+  partialSol: string[];
+}
+
+/**
+ * Reads every wallet's history from the start of 2025, so earlier purchases give their cost.
+ * `visitor` identifies who asked, for the wallet budget; wallets already read are free.
+ */
+export async function liveEvents(addresses: string[], visitor: string): Promise<LiveRead> {
   const c = clients();
   if (!c) throw new LiveUnavailable("not-configured");
+  if (!walletBudget.take(visitor, addresses.filter((a) => !cached(a)).length)) {
+    throw new LiveUnavailable("limit");
+  }
   const fromMs = Date.parse(process.env.OWO_HISTORY_FROM ?? "2025-01-01T00:00:00Z");
   const toMs = Date.now();
   try {
     const raws: RawWallet[] = [];
     for (const a of addresses) raws.push(await wallet(c, a, fromMs, toMs));
-    return await eventsFor(c.cg, raws);
+    const events = await eventsFor(c.cg, raws);
+    return { events, partialSol: raws.filter((r) => !r.solComplete).map((r) => r.address) };
   } catch (e) {
+    if (e instanceof TooMuchHistory) throw new LiveUnavailable("too-large");
     const status = (e as { status?: number }).status;
     throw new LiveUnavailable(status === 429 ? "limit" : "failed");
   }

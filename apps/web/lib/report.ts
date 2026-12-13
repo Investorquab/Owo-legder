@@ -131,6 +131,8 @@ export interface BuildInput {
   opening?: OpeningLot[];
   /** Other taxable income for the year in the pack's home currency: naira for Nigeria, pounds after the personal allowance for the UK. */
   otherIncome?: string;
+  /** Wallets whose SOL moves were read only in part. */
+  partialSol?: string[];
   country?: Country;
 }
 

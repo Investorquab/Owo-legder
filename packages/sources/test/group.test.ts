@@ -34,6 +34,7 @@ describe("building priced events for a group", () => {
         ],
         transfers: (fixture("transfers.json") as { data: never[] }).data,
         sol: [],
+        solComplete: true,
       },
     ];
     const events = await eventsFor(cg, raw);

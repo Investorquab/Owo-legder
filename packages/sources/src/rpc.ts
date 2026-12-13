@@ -53,9 +53,23 @@ export class SolanaRpc {
 
   /** Signatures of successful transactions touching `address` between two unix times, newest first. */
   async signatures(address: string, fromSec: number, toSec: number): Promise<SignatureInfo[]> {
+    return (await this.signaturesUpTo(address, fromSec, toSec, Number.POSITIVE_INFINITY)).list;
+  }
+
+  /**
+   * Like `signatures`, but stops once `limit` signatures in the window are found. `complete` is
+   * false when the window held more than that, so the caller can say it read only part.
+   */
+  async signaturesUpTo(
+    address: string,
+    fromSec: number,
+    toSec: number,
+    limit: number,
+  ): Promise<{ list: SignatureInfo[]; complete: boolean }> {
     const out: SignatureInfo[] = [];
     let before: string | undefined;
     for (;;) {
+      if (out.length > limit) return { list: out.slice(0, limit), complete: false };
       const page = await this.call<SignatureInfo[]>("getSignaturesForAddress", [
         address,
         { limit: 1000, ...(before ? { before } : {}) },
@@ -69,7 +83,8 @@ export class SolanaRpc {
       if (last.blockTime !== null && last.blockTime < fromSec) break;
       before = last.signature;
     }
-    return out;
+    if (out.length > limit) return { list: out.slice(0, limit), complete: false };
+    return { list: out, complete: true };
   }
 
   async transaction(signature: string): Promise<ParsedTransaction | null> {

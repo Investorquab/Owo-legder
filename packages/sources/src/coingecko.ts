@@ -90,7 +90,12 @@ export interface CoinGeckoConfig {
   fetch?: Fetch;
   baseUrl?: string;
   retry?: RetryOptions;
+  /** Pages of 300 rows read per 30 day window before giving up. Keeps one report's cost bounded. */
+  maxPagesPerWindow?: number;
 }
+
+/** A wallet has more history in one window than one report reads. */
+export class TooMuchHistory extends Error {}
 
 const DAY_MS = 86_400_000;
 
@@ -113,6 +118,7 @@ export class CoinGecko {
   private readonly base: string;
   private readonly headers: Record<string, string>;
   private readonly retry: RetryOptions;
+  private readonly maxPages: number;
   /** Calls made, for the report's progress line and for tests. */
   calls = 0;
 
@@ -125,6 +131,7 @@ export class CoinGecko {
     this.headers =
       config.plan === "pro" ? { "x-cg-pro-api-key": config.apiKey } : { "x-cg-demo-api-key": config.apiKey };
     this.retry = config.retry ?? defaultRetry;
+    this.maxPages = config.maxPagesPerWindow ?? 40;
   }
 
   async get<T>(path: string, params: Record<string, string | number | boolean | undefined> = {}): Promise<T> {
@@ -141,7 +148,9 @@ export class CoinGecko {
   ): Promise<T[]> {
     const out: T[] = [];
     let cursor: string | undefined;
+    let pages = 0;
     do {
+      if (pages++ >= this.maxPages) throw new TooMuchHistory(`more than ${this.maxPages} pages at ${path}`);
       const page = await this.get<Page<T>>(path, { ...params, cursor });
       out.push(...page.data);
       cursor = page.meta?.next_cursor ?? undefined;

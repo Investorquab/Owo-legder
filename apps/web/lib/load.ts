@@ -1,5 +1,6 @@
 // One place that turns a report link's parameters into the engine's input, for the page and the exports.
 import "server-only";
+import { headers } from "next/headers";
 import { decodeGroup, provenGroup } from "./group-url";
 import { type LiveError, LiveUnavailable, liveConfigured, liveEvents } from "./live";
 import { type BuildInput, incomeFrom } from "./report";
@@ -19,9 +20,19 @@ export async function loadInput(p: Record<string, string | string[] | undefined>
   if (!liveConfigured()) return { ok: false, reason: "not-configured" };
   const wallets = provenGroup(group);
   try {
-    const events = await liveEvents(wallets.filter((w) => w.proof !== "unproven").map((w) => w.address));
-    return { ok: true, input: { kind: "live", wallets, events, ...extra } };
+    const read = await liveEvents(
+      wallets.filter((w) => w.proof !== "unproven").map((w) => w.address),
+      await visitor(),
+    );
+    const partial = read.partialSol.length > 0 ? { partialSol: read.partialSol } : {};
+    return { ok: true, input: { kind: "live", wallets, events: read.events, ...extra, ...partial } };
   } catch (e) {
     return { ok: false, reason: e instanceof LiveUnavailable ? e.reason : "failed" };
   }
+}
+
+/** Who asked, for the wallet budget: the address the host saw. Not proof of anything. */
+async function visitor(): Promise<string> {
+  const h = await headers();
+  return h.get("x-real-ip") ?? h.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
 }

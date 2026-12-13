@@ -69,8 +69,12 @@ const LIVE_ERRORS = {
     text: "This copy of Owo Ledger has no CoinGecko connection, so it cannot read wallets yet. The example report shows how one reads.",
   },
   limit: {
-    title: "CoinGecko is busy",
-    text: "Owo Ledger reached its CoinGecko request limit for the moment. Your group is saved in this link, so you can open it again in a minute.",
+    title: "Owo Ledger is reading too many wallets right now",
+    text: "There is a limit on how many new wallets this copy reads in an hour, for you and for everyone, because each one costs many CoinGecko calls. Your group is saved in this link, so you can open it again later.",
+  },
+  "too-large": {
+    title: "One of these wallets has more history than a report reads",
+    text: "A wallet in this group made more trades in a month than one report reads, so the estimate would be incomplete. Remove that wallet, or try the example report to see how a report reads.",
   },
   failed: {
     title: "The wallet history did not load",
@@ -146,7 +150,11 @@ export default async function ReportPage({ searchParams }: { searchParams: Param
   const loaded = await loadInput(p);
   if (!loaded.ok) {
     const e =
-      LIVE_ERRORS[loaded.reason === "limit" || loaded.reason === "not-configured" ? loaded.reason : "failed"];
+      LIVE_ERRORS[
+        loaded.reason === "limit" || loaded.reason === "not-configured" || loaded.reason === "too-large"
+          ? loaded.reason
+          : "failed"
+      ];
     return (
       <Page>
         <State title={e.title}>
@@ -199,6 +207,16 @@ export default async function ReportPage({ searchParams }: { searchParams: Param
           ) : (
             <>
               <Summary view={view} base={base} countryHref={countryHref} income={income} />
+              {loaded.input.partialSol?.length ? (
+                <p className="notice" style={{ margin: "14px 0 0" }}>
+                  {view.wallets
+                    .filter((w) => loaded.input.partialSol?.includes(w.address))
+                    .map((w) => w.label)
+                    .join(" and ")}{" "}
+                  made more transactions than one report reads, so SOL sent between your wallets was read for
+                  the newest 500 only. Token and coin trades are read in full.
+                </p>
+              ) : null}
               <SignatureLine
                 signature={signature}
                 base={base}
