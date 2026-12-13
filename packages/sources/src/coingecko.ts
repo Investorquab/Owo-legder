@@ -94,6 +94,8 @@ export interface CoinGeckoConfig {
   maxPagesPerWindow?: number;
   /** Clock for "now", for tests. */
   now?: () => number;
+  /** Windows read at the same time. Default 6, far inside a paid plan's per-minute limit. */
+  concurrency?: number;
 }
 
 /** A wallet has more history in one window than one report reads. */
@@ -122,6 +124,7 @@ export class CoinGecko {
   private readonly retry: RetryOptions;
   private readonly maxPages: number;
   private readonly now: () => number;
+  private readonly concurrency: number;
   /** Calls made, for the report's progress line and for tests. */
   calls = 0;
 
@@ -136,6 +139,7 @@ export class CoinGecko {
     this.retry = config.retry ?? defaultRetry;
     this.maxPages = config.maxPagesPerWindow ?? 40;
     this.now = config.now ?? Date.now;
+    this.concurrency = Math.max(1, config.concurrency ?? 6);
   }
 
   async get<T>(path: string, params: Record<string, string | number | boolean | undefined> = {}): Promise<T> {
@@ -197,15 +201,24 @@ export class CoinGecko {
     // The API answers 400 to a `to` in the future, so a fast clock or a date range ending
     // tomorrow would fail the whole report. Stop one minute short of now.
     const until = Math.min(toMs, this.now() - 60_000);
-    for (const [a, b] of windows(fromMs, until)) {
-      const rows = await this.allPages<T>(path, {
-        ...extra,
-        from: isoMinute(a),
-        to: isoMinute(b),
-        per_page: 300,
-      });
-      for (const r of rows) seen.set(r.id, r);
-    }
+    const spans = windows(fromMs, until);
+    // Windows are read a few at a time: one by one, a year of empty windows took minutes.
+    const results: T[][] = new Array(spans.length);
+    let next = 0;
+    const worker = async () => {
+      while (next < spans.length) {
+        const i = next++;
+        const [a, b] = spans[i] as [number, number];
+        results[i] = await this.allPages<T>(path, {
+          ...extra,
+          from: isoMinute(a),
+          to: isoMinute(b),
+          per_page: 300,
+        });
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(this.concurrency, spans.length) }, worker));
+    for (const rows of results) for (const r of rows) seen.set(r.id, r);
     return [...seen.values()];
   }
 

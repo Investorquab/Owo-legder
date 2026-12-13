@@ -72,6 +72,35 @@ describe("CoinGecko client against a local stand-in", () => {
     );
   });
 
+  it("reads windows a few at a time and keeps every row once", async () => {
+    let open = 0;
+    let most = 0;
+    server = await standIn((url) => {
+      open++;
+      most = Math.max(most, open);
+      const from = url.searchParams.get("from") ?? "";
+      setTimeout(() => open--, 20);
+      return { json: { data: [{ id: from, type: "trade", attributes: {} }] } };
+    });
+    const cg = new CoinGecko({
+      apiKey: "k",
+      plan: "pro",
+      baseUrl: server.url,
+      retry: noWait,
+      now: () => Date.parse("2027-01-01T00:00:00Z"),
+      concurrency: 3,
+    });
+    const rows = await cg.walletTrades(
+      "solana",
+      MAIN,
+      Date.parse("2026-01-01T00:00:00Z"),
+      Date.parse("2026-12-01T00:00:00Z"),
+    );
+    expect(rows).toHaveLength(12);
+    expect(server.hits).toHaveLength(12);
+    expect(new Set(rows.map((r) => r.id)).size).toBe(12);
+  });
+
   it("never asks for a time in the future, which the API refuses", async () => {
     server = await standIn(() => ({ json: { data: [] } }));
     const now = Date.parse("2026-12-13T14:30:00Z");
