@@ -16,7 +16,7 @@ export function Logo({ size = 28 }: { size?: number }) {
   );
 }
 
-export function Header({ current }: { current?: "report" | "method" }) {
+export function Header({ current }: { current?: "report" | "method" | "verify" }) {
   return (
     <header className="top">
       <div className="wrap">
@@ -30,6 +30,9 @@ export function Header({ current }: { current?: "report" | "method" }) {
           </Link>
           <Link href="/method" aria-current={current === "method" ? "page" : undefined}>
             Method
+          </Link>
+          <Link href="/verify" aria-current={current === "verify" ? "page" : undefined}>
+            Verify
           </Link>
         </nav>
       </div>

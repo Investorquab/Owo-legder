@@ -3,10 +3,12 @@ import type { ReactNode } from "react";
 import { AddWallet } from "../../components/add-wallet";
 import { Footer, Header } from "../../components/chrome";
 import { Sales, type Show, Summary, WalletGroup } from "../../components/report";
-import { decodeGroup, type LinkGroup, provenGroup } from "../../lib/group-url";
-import { LiveUnavailable, liveConfigured, liveEvents } from "../../lib/live";
+import { SignReport } from "../../components/sign-report";
+import { decodeGroup, type LinkGroup } from "../../lib/group-url";
+import { loadInput } from "../../lib/load";
 import { isAddress } from "../../lib/ownership";
 import { buildReport } from "../../lib/report";
+import { checkSignature, type SignatureState } from "../../lib/report-check";
 import { exampleTrader } from "../../lib/sample";
 
 export const metadata = { title: "Report · Owo Ledger" };
@@ -31,6 +33,29 @@ function State({ title, children }: { title: string; children: ReactNode }) {
       <h1>{title}</h1>
       {children}
     </div>
+  );
+}
+
+function SignatureLine(props: {
+  signature: SignatureState;
+  base: string;
+  main: string;
+  mainLabel: string;
+  verifyHref: string;
+}) {
+  const { signature: s, base, main, mainLabel, verifyHref } = props;
+  if (s.state === "unsigned")
+    return <SignReport main={main} mainLabel={mainLabel} hash={s.hash} base={base} />;
+  const text =
+    s.state === "match"
+      ? `Signed by ${s.signer}. These sales are the ones that were signed.`
+      : s.state === "changed"
+        ? `${s.signer} signed an earlier version. The sales have changed since it was signed.`
+        : `The signature in this link does not belong to ${mainLabel}.`;
+  return (
+    <p className={s.state === "match" ? "notice signed" : "notice"} style={{ margin: "14px 0 0" }}>
+      {text} <Link href={verifyHref}>How anyone can check this</Link>
+    </p>
   );
 }
 
@@ -105,39 +130,34 @@ export default async function ReportPage({ searchParams }: { searchParams: Param
     );
   }
 
-  const wallets = provenGroup(group);
   const base = `/r?g=${g}`;
-  if (!liveConfigured()) {
-    const e = LIVE_ERRORS["not-configured"];
+  const loaded = await loadInput(p);
+  if (!loaded.ok) {
+    const e =
+      LIVE_ERRORS[loaded.reason === "limit" || loaded.reason === "not-configured" ? loaded.reason : "failed"];
     return (
       <Page>
         <State title={e.title}>
           <p>{e.text}</p>
-          <Link className="btn" href="/r?sample=1">
-            See the example report
-          </Link>
+          {loaded.reason === "not-configured" ? (
+            <Link className="btn" href="/r?sample=1">
+              See the example report
+            </Link>
+          ) : (
+            <Link className="btn" href={base}>
+              Try again
+            </Link>
+          )}
         </State>
       </Page>
     );
   }
-
-  let view: ReturnType<typeof buildReport>;
-  try {
-    const events = await liveEvents(wallets.filter((w) => w.proof !== "unproven").map((w) => w.address));
-    view = buildReport({ kind: "live", wallets, events });
-  } catch (err) {
-    const e = LIVE_ERRORS[err instanceof LiveUnavailable ? err.reason : "failed"];
-    return (
-      <Page>
-        <State title={e.title}>
-          <p>{e.text}</p>
-          <Link className="btn" href={base}>
-            Try again
-          </Link>
-        </State>
-      </Page>
-    );
-  }
+  const view = buildReport(loaded.input);
+  const signature = checkSignature(loaded.input, p.rh, p.rs);
+  const main = view.wallets[0];
+  const signedLink =
+    typeof p.rh === "string" && typeof p.rs === "string" ? `${base}&rh=${p.rh}&rs=${p.rs}` : base;
+  const verifyHref = `/verify?link=${encodeURIComponent(signedLink)}`;
 
   const signHref = (address: string) => `${base}&add=${address}`;
   return (
@@ -162,6 +182,13 @@ export default async function ReportPage({ searchParams }: { searchParams: Param
           ) : (
             <>
               <Summary view={view} base={base} />
+              <SignatureLine
+                signature={signature}
+                base={base}
+                main={main?.address ?? ""}
+                mainLabel={main?.label ?? "Main"}
+                verifyHref={verifyHref}
+              />
               <Sales view={view} show={show} base={base} />
             </>
           )}

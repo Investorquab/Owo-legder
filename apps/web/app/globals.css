@@ -583,3 +583,10 @@ a {
   color: var(--muted);
   margin-top: 4px;
 }
+
+.signed {
+  border: 1px solid var(--ink);
+  border-left: 4px solid var(--thread);
+  color: var(--ink);
+  background: var(--card);
+}

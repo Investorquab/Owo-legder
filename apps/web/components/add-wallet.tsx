@@ -5,26 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { cleanLabel, encodeGroup, type LinkGroup, type LinkWallet, MAX_WALLETS } from "../lib/group-url";
 import { isAddress, ownershipMessage } from "../lib/ownership";
-
-interface SolanaProvider {
-  publicKey?: { toString(): string } | null;
-  connect(): Promise<{ publicKey?: { toString(): string } } | undefined>;
-  signMessage(message: Uint8Array, display?: "utf8"): Promise<{ signature: Uint8Array } | Uint8Array>;
-}
-
-declare global {
-  interface Window {
-    phantom?: { solana?: SolanaProvider };
-    solflare?: SolanaProvider;
-    backpack?: SolanaProvider;
-    solana?: SolanaProvider;
-  }
-}
-
-function provider(): SolanaProvider | null {
-  if (typeof window === "undefined") return null;
-  return window.phantom?.solana ?? window.solflare ?? window.backpack ?? window.solana ?? null;
-}
+import { connectWallet } from "../lib/wallet";
 
 function withWallet(group: LinkGroup | null, w: LinkWallet): LinkGroup {
   const list = [...(group?.w ?? [])];
@@ -54,27 +35,19 @@ export function AddWallet({ group, presetAddress }: { group: LinkGroup | null; p
 
   async function sign() {
     setError(null);
-    const p = provider();
-    if (!p) {
-      setError(
-        "No Solana wallet was found in this browser. Open this page in your wallet's browser, or mark the wallet as yours without signing.",
-      );
-      return;
-    }
     setBusy(true);
     try {
-      const res = await p.connect();
-      const pk = (res?.publicKey ?? p.publicKey)?.toString() ?? "";
+      const w = await connectWallet();
+      const pk = w.address;
       const typed = address.trim();
-      if (!isAddress(pk)) throw new Error("The wallet did not share its address.");
+      if (!isAddress(pk)) throw new Error("The wallet did not share a Solana address.");
       if (typed && typed !== pk) {
         throw new Error(
           `Your wallet is connected as ${pk}, not the address you pasted. Switch accounts and try again.`,
         );
       }
       const groupMain = main ?? pk;
-      const out = await p.signMessage(new TextEncoder().encode(ownershipMessage(pk, groupMain)), "utf8");
-      const sig = out instanceof Uint8Array ? out : out.signature;
+      const sig = await w.sign(ownershipMessage(pk, groupMain));
       go(withWallet(group, { a: pk, l: cleanLabel(label, fallbackLabel), s: bs58.encode(sig) }));
     } catch (e) {
       setError(e instanceof Error ? e.message : "Signing did not finish.");
