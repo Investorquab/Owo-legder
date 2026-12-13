@@ -72,6 +72,26 @@ describe("CoinGecko client against a local stand-in", () => {
     );
   });
 
+  it("never asks for a time in the future, which the API refuses", async () => {
+    server = await standIn(() => ({ json: { data: [] } }));
+    const now = Date.parse("2026-12-13T14:30:00Z");
+    const cg = new CoinGecko({
+      apiKey: "test-key",
+      plan: "pro",
+      baseUrl: server.url,
+      retry: noWait,
+      now: () => now,
+    });
+    await cg.walletTrades(
+      "solana",
+      MAIN,
+      Date.parse("2026-12-01T00:00:00Z"),
+      Date.parse("2026-12-14T00:00:00Z"),
+    );
+    expect(server.hits).toHaveLength(1);
+    expect(server.hits[0]?.query.get("to")).toBe("2026-12-13T14:29");
+  });
+
   it("refuses to start without a key", () => {
     expect(() => new CoinGecko({ apiKey: "", plan: "pro" })).toThrow();
   });

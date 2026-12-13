@@ -92,6 +92,8 @@ export interface CoinGeckoConfig {
   retry?: RetryOptions;
   /** Pages of 300 rows read per 30 day window before giving up. Keeps one report's cost bounded. */
   maxPagesPerWindow?: number;
+  /** Clock for "now", for tests. */
+  now?: () => number;
 }
 
 /** A wallet has more history in one window than one report reads. */
@@ -119,6 +121,7 @@ export class CoinGecko {
   private readonly headers: Record<string, string>;
   private readonly retry: RetryOptions;
   private readonly maxPages: number;
+  private readonly now: () => number;
   /** Calls made, for the report's progress line and for tests. */
   calls = 0;
 
@@ -132,6 +135,7 @@ export class CoinGecko {
       config.plan === "pro" ? { "x-cg-pro-api-key": config.apiKey } : { "x-cg-demo-api-key": config.apiKey };
     this.retry = config.retry ?? defaultRetry;
     this.maxPages = config.maxPagesPerWindow ?? 40;
+    this.now = config.now ?? Date.now;
   }
 
   async get<T>(path: string, params: Record<string, string | number | boolean | undefined> = {}): Promise<T> {
@@ -190,7 +194,10 @@ export class CoinGecko {
     extra: Record<string, string | number | boolean>,
   ): Promise<T[]> {
     const seen = new Map<string, T>();
-    for (const [a, b] of windows(fromMs, toMs)) {
+    // The API answers 400 to a `to` in the future, so a fast clock or a date range ending
+    // tomorrow would fail the whole report. Stop one minute short of now.
+    const until = Math.min(toMs, this.now() - 60_000);
+    for (const [a, b] of windows(fromMs, until)) {
       const rows = await this.allPages<T>(path, {
         ...extra,
         from: isoMinute(a),
