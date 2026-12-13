@@ -39,3 +39,11 @@ describe("CBN NFEM table", () => {
     expect(used.rate.toString()).toBe("1435.7571");
   });
 });
+
+describe("generated rate module", () => {
+  it("holds exactly the committed CSV", async () => {
+    const { CBN_NFEM_CSV, cbnNfem } = await import("../src/rates/cbn-nfem");
+    expect(CBN_NFEM_CSV).toBe(text);
+    expect(cbnNfem().rows.length).toBe(240);
+  });
+});

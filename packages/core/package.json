@@ -11,7 +11,8 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "build": "tsc --noEmit"
+    "build": "tsc --noEmit",
+    "rates": "node scripts/gen-rates.mjs"
   },
   "dependencies": {
     "decimal.js": "^10.6.0"

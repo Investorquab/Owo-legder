@@ -5,4 +5,5 @@ export * from "./money";
 export * from "./packs/bands";
 export * from "./packs/ng-2026";
 export * from "./packs/types";
+export * from "./rates/cbn-nfem";
 export * from "./types";

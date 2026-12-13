@@ -1,0 +1,230 @@
+import Link from "next/link";
+import type { ReportView, RowView, WalletView } from "../lib/report";
+
+const PROOF_TEXT: Record<WalletView["proof"], string> = {
+  signed: "Signed, proven yours",
+  marked: "Marked as yours, not signed",
+  unproven: "Not proven yours, counted as someone else's",
+};
+
+export function WalletGroup({ view }: { view: ReportView }) {
+  const { wallets, suggestions } = view;
+  const proven = wallets.filter((w) => w.proof !== "unproven");
+  return (
+    <section className="card group" aria-labelledby="group-title">
+      <h2 id="group-title">Wallet group</h2>
+      <p className="sub">
+        {proven.length} of {wallets.length} wallets read as one person
+      </p>
+      <ol className="wallets">
+        {wallets.map((w, i) => {
+          const next = wallets[i + 1];
+          const joined = next && w.proof !== "unproven" && next.proof !== "unproven";
+          return (
+            <li key={w.address} className={`wallet ${w.proof}`}>
+              <span className="node" aria-hidden="true">
+                {next ? <span className={joined ? "stitch" : "stitch loose"} /> : null}
+              </span>
+              <span className="who">
+                <span className="name">{w.label}</span>{" "}
+                <span className="addr num" title={w.address}>
+                  {w.short}
+                </span>
+                <span className="state" style={{ display: "block" }}>
+                  {PROOF_TEXT[w.proof]}
+                </span>
+              </span>
+              <span className="side num">
+                {w.proof === "unproven" ? "Not read" : `${w.sales} ${w.sales === 1 ? "sale" : "sales"}`}
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+      {suggestions[0] ? (
+        <p className="hint">
+          <span className="num">{suggestions[0].short}</span> sent coins to this group {suggestions[0].count}{" "}
+          times. If it is yours, signing for it can give those coins their cost.
+        </p>
+      ) : null}
+    </section>
+  );
+}
+
+function plural(n: number, one: string, many: string) {
+  return `${n} ${n === 1 ? one : many}`;
+}
+
+export function Summary({ view, base }: { view: ReportView; base: string }) {
+  const f = view.found;
+  const t = view.tax;
+  const proven = view.wallets.filter((w) => w.proof !== "unproven").map((w) => w.label);
+  const names = proven.length > 1 ? `${proven.slice(0, -1).join(", ")} and ${proven.at(-1)}` : proven[0];
+  return (
+    <>
+      <p className="where">
+        Nigeria · {view.period}
+        {view.kind === "example" ? " · example data" : ""}
+      </p>
+      <h1 className="headline">
+        {f.found > 0 ? (
+          <>
+            <em className="num">{f.found}</em> {f.found === 1 ? "sale found its" : "sales found their"} cost
+          </>
+        ) : (
+          <>{plural(f.sales, "sale", "sales")} this year</>
+        )}
+      </h1>
+      <p className="lede">
+        {f.found > 0
+          ? `Read one wallet at a time, ${f.before} of your ${f.sales} sales have no known cost. Read ${names} as one person, coins moved between them keep what you paid, and ${f.after} are left.`
+          : `Owo reads ${names ?? "your wallets"} as one person, so coins moved between them keep what you paid.`}
+      </p>
+      <div className="stats">
+        <Link className="card stat" href={`${base}&show=unknown#sales`}>
+          <p className="k">Sales at unknown cost</p>
+          <p className="v num">
+            {f.found > 0 ? <span className="was">{f.before}</span> : null}
+            {f.after}
+          </p>
+          <p className="note">Counted at zero cost until you add the wallet that bought them.</p>
+        </Link>
+        <Link className="card stat" href={`${base}&show=all#sales`}>
+          <p className="k">Gain in dollars</p>
+          <p className="v num">
+            {f.gainBefore !== f.gainAfter ? <span className="was">{f.gainBefore}</span> : null}
+            {f.gainAfter}
+          </p>
+          <p className="note">
+            Across {plural(f.sales, "sale", "sales")}, first in first out over all your wallets.
+          </p>
+        </Link>
+        <Link className="card stat dark" href="/method">
+          <p className="k">Tax estimate</p>
+          <p className="v num">{t.cryptoTax}</p>
+          <p className="note">
+            On {t.chargeable} of net gains at the CBN rate of each sale day, with other income of{" "}
+            {t.otherIncome}.
+          </p>
+        </Link>
+      </div>
+    </>
+  );
+}
+
+const RULE_NAMES: Record<string, string> = {
+  swap: "Swap is a sale",
+  "own-move": "Own wallets",
+  "fifo-usd": "First in first out",
+  "cbn-rate": "CBN rate",
+  "pair-price": "Pair price",
+  nil: "Nil value",
+  airdrop: "Airdrop income",
+};
+
+export type Show = "all" | "found" | "unknown";
+
+function costCell(r: RowView) {
+  if (r.costStatus === "unknown") return <span className="cost-unknown">Unknown</span>;
+  if (r.costFrom)
+    return (
+      <span className="cost-from">
+        {r.cost} from {r.costFrom}
+      </span>
+    );
+  if (r.costStatus === "partial") return <span className="cost-unknown">{r.cost}, part unknown</span>;
+  return r.cost;
+}
+
+export function Sales({ view, show, base }: { view: ReportView; show: Show; base: string }) {
+  const rows = view.rows.filter((r) =>
+    show === "found" ? r.costFrom !== null : show === "unknown" ? r.costStatus !== "known" : true,
+  );
+  const counts = {
+    all: view.rows.length,
+    found: view.rows.filter((r) => r.costFrom !== null).length,
+    unknown: view.rows.filter((r) => r.costStatus !== "known").length,
+  };
+  const tab = (key: Show, text: string) => (
+    <Link href={`${base}&show=${key}#sales`} aria-current={show === key ? "true" : undefined}>
+      {text} <span className="num">&nbsp;{counts[key]}</span>
+    </Link>
+  );
+  return (
+    <section className="sales" id="sales" aria-labelledby="sales-title">
+      <div className="sales-head">
+        <h2 id="sales-title">Sales</h2>
+        <div className="filters">
+          {tab("all", "All")}
+          {tab("found", "Cost from another wallet")}
+          {tab("unknown", "Unknown cost")}
+        </div>
+      </div>
+      <div className="card">
+        <div className="row head" aria-hidden="true">
+          <span>Date</span>
+          <span>Wallet</span>
+          <span>Sold</span>
+          <span className="r">Proceeds</span>
+          <span className="r">Cost</span>
+          <span className="r">Gain</span>
+          <span className="r">Gain in naira</span>
+        </div>
+        {rows.length === 0 ? (
+          <p className="more">No sales in this view.</p>
+        ) : (
+          <ul className="rows">
+            {rows.map((r) => (
+              <li key={r.id} className="row">
+                <details>
+                  <summary>
+                    <span className="num">{r.dateText}</span>
+                    <span>{r.wallet}</span>
+                    <span className="num">
+                      {r.qty} {r.symbol}
+                    </span>
+                    <span className="r num">
+                      <span className="lbl">Proceeds</span>
+                      {r.proceeds}
+                    </span>
+                    <span className="r num">
+                      <span className="lbl">Cost</span>
+                      {costCell(r)}
+                    </span>
+                    <span className={`r num${r.loss ? " loss" : ""}`}>
+                      <span className="lbl">Gain</span>
+                      {r.gainUsd}
+                    </span>
+                    <span className={`r num${r.loss ? " loss" : ""}`}>
+                      <span className="lbl">Naira</span>
+                      {r.gainNgn}
+                    </span>
+                  </summary>
+                  <div className="more">
+                    <span>
+                      <b>Price:</b> {r.priceText}
+                    </span>
+                    <span>
+                      <b>Rate:</b> {r.rateText}
+                    </span>
+                    <span>
+                      <b>Rules:</b>{" "}
+                      {r.rules.map((id) => (
+                        <Link key={id} className="tag" href={`/method#${id}`}>
+                          {RULE_NAMES[id] ?? id}
+                        </Link>
+                      ))}
+                    </span>
+                    <span className="num">
+                      <b>Transaction:</b> {r.sig}
+                    </span>
+                  </div>
+                </details>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </section>
+  );
+}
