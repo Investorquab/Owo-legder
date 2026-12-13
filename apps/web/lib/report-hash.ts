@@ -1,15 +1,16 @@
 // A fingerprint of a report: the wallets, every sale and the totals, in a fixed order.
 // The main wallet signs it; anyone with the link can recompute it and check the signature.
 import { createHash } from "node:crypto";
-import { cbnNfem, computeNg2026, computeUk2026, hmrcUsdMonthly, readLedger } from "@owo/core";
+import { cbnNfem, computeNg2026, computeUk2026, computeZa2027, hmrcUsdMonthly, readLedger } from "@owo/core";
 import bs58 from "bs58";
 import nacl from "tweetnacl";
 import { isAddress } from "./ownership";
-import { type BuildInput, ngInputs, ukInputs } from "./report";
+import { type BuildInput, ngInputs, ukInputs, zaInputs } from "./report";
 import { reportMessageText } from "./report-message";
 
 export function reportHash(input: BuildInput): string {
   if (input.country === "GB") return digest(ukCanonical(input));
+  if (input.country === "ZA") return digest(zaCanonical(input));
   const reading = readLedger({ wallets: input.wallets, events: input.events, opening: input.opening ?? [] });
   const ng = computeNg2026(reading, cbnNfem(), ngInputs(input));
   const canonical = {
@@ -89,4 +90,33 @@ export function verifyReport(main: string, hash: string, signature: string): boo
     sig,
     bs58.decode(main),
   );
+}
+
+function zaCanonical(input: BuildInput) {
+  const reading = readLedger({ wallets: input.wallets, events: input.events, opening: input.opening ?? [] });
+  const za = computeZa2027(reading, zaInputs(input));
+  return {
+    v: 1,
+    pack: za.pack,
+    rate: za.rate.rate.toFixed(),
+    wallets: input.wallets.map((w) => [w.address, w.proof]),
+    rows: [...za.rows]
+      .sort((a, b) => a.disposal.time - b.disposal.time || (a.disposal.eventId < b.disposal.eventId ? -1 : 1))
+      .map((r) => [
+        r.disposal.sig,
+        r.disposal.wallet,
+        r.disposal.mint,
+        r.disposal.qty.toFixed(),
+        r.disposal.proceedsUsd?.toFixed() ?? null,
+        r.disposal.costUsd.toFixed(),
+        r.disposal.costStatus,
+      ]),
+    totals: {
+      gainUsd: za.totals.gainUsd.toFixed(),
+      netZar: za.totals.netZar.toFixed(),
+      revenueTaxZar: za.totals.revenue.taxZar.toFixed(),
+      capitalTaxZar: za.totals.capital.taxZar.toFixed(),
+      otherIncomeZar: za.totals.otherIncomeZar.toFixed(),
+    },
+  };
 }

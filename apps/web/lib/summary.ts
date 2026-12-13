@@ -1,7 +1,18 @@
 // The one-page tax summary: the year's totals as plain label and value lines, for printing.
-import { cbnNfem, computeNg2026, computeUk2026, hmrcUsdMonthly, ng2026, readLedger, uk2026 } from "@owo/core";
-import { gbp, ngn, usd } from "./format";
-import { type BuildInput, ngInputs, ukInputs } from "./report";
+import {
+  cbnNfem,
+  computeNg2026,
+  computeUk2026,
+  computeZa2027,
+  hmrcUsdMonthly,
+  ng2026,
+  readLedger,
+  uk2026,
+  ZA_USD_RATE,
+  za2027,
+} from "@owo/core";
+import { gbp, ngn, usd, zar } from "./format";
+import { type BuildInput, ngInputs, ukInputs, zaInputs } from "./report";
 
 export interface Line {
   label: string;
@@ -25,6 +36,63 @@ const pct = (rate: number) => `${Math.round(rate * 100)}%`;
 export function buildSummary(input: BuildInput): SummaryView {
   const wallets = input.wallets.map((w) => ({ label: w.label, address: w.address, proof: PROOF[w.proof] }));
   const opening = input.opening ?? [];
+  if (input.country === "ZA") {
+    const za = computeZa2027(
+      readLedger({ wallets: input.wallets, events: input.events, opening }),
+      zaInputs(input),
+    );
+    const t = za.totals;
+    return {
+      title: `Owo Ledger tax summary, ${za2027.name}`,
+      period: "1 Mar 2026 to 28 Feb 2027",
+      wallets,
+      sections: [
+        {
+          title: "Sales",
+          lines: [
+            { label: "Sales counted", value: String(za.counts.sales) },
+            {
+              label: "Sales with cost not found",
+              value: String(za.counts.unknownCost + za.counts.partialCost),
+            },
+            { label: "Sales with no price", value: String(za.counts.unpriced) },
+            { label: "Gain in dollars, first in first out", value: usd(t.gainUsd) },
+          ],
+        },
+        {
+          title: "Gains in rand",
+          lines: [
+            { label: "Gains", value: zar(t.gainsZar) },
+            { label: "Losses", value: zar(t.lossesZar) },
+            { label: "Net gain", value: zar(t.netZar) },
+            { label: "Other taxable income entered", value: zar(t.otherIncomeZar) },
+          ],
+        },
+        {
+          title: "Tax, read as trading income",
+          lines: [
+            { label: "Added to taxable income", value: zar(t.revenue.addedZar) },
+            { label: "Estimated tax from crypto", value: zar(t.revenue.taxZar), strong: true },
+          ],
+        },
+        {
+          title: "Tax, read as a capital gain",
+          lines: [
+            { label: "Net gain less the R50,000 annual exclusion", value: zar(t.capital.afterExclusionZar) },
+            { label: "Included at 40%", value: zar(t.capital.includedZar) },
+            { label: "Estimated tax from crypto", value: zar(t.capital.taxZar), strong: true },
+            { label: "Capital loss to carry forward", value: zar(t.capital.lossCarriedZar) },
+          ],
+        },
+      ],
+      notes: [
+        "SARS decides between trading income and a capital gain by frequency, intent and business-like conduct; its draft crypto guide says frequent Solana trading often points to income.",
+        "Gains are worked out in dollars, first in first out across the wallets read as one person; the 45-day loss rule and ring-fencing of trading losses are not applied.",
+        "Sales whose cost was not found are counted at zero cost.",
+      ],
+      rateSource: `${ZA_USD_RATE.label}, R${ZA_USD_RATE.rate.toFixed()} per dollar`,
+    };
+  }
   if (input.country === "GB") {
     const uk = computeUk2026(
       { wallets: input.wallets, events: input.events, opening },

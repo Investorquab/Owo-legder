@@ -17,6 +17,11 @@ function lastDate(rows: { date: string }[]): string {
 
 /** The first moment with no usable rate, and the last date that has one, for a country. */
 export function ratesEnd(country: Country): { cutoffMs: number; lastDay: string; table: string } {
+  if (country === "ZA") {
+    // One average rate covers the whole 2027 year of assessment, which ends on 28 Feb 2027.
+    const cutoffMs = Date.parse("2027-03-01T00:00:00+02:00");
+    return { cutoffMs, lastDay: "28 Feb 2027", table: "SARS average rate" };
+  }
   if (country === "GB") {
     const last = lastDate(hmrcUsdMonthly().rows); // first day of the last month covered
     const d = new Date(`${last}T00:00:00Z`);

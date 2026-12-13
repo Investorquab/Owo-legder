@@ -1,4 +1,4 @@
-import { cbnNfem, hmrcUsdMonthly, ng2026, type PackMeta, uk2026 } from "@owo/core";
+import { cbnNfem, hmrcUsdMonthly, ng2026, type PackMeta, uk2026, za2027 } from "@owo/core";
 import { Footer, Header } from "../../components/chrome";
 import { day } from "../../lib/format";
 
@@ -46,8 +46,8 @@ export default function Method() {
           How the estimate is worked out
         </h1>
         <p className="lede">
-          A report reads under one of two sets of rules, {ng2026.name} or {uk2026.name}. Each rule below is
-          applied to every sale, and each sale in a report links back here.
+          A report reads under one of three sets of rules: {ng2026.name}, {uk2026.name} or {za2027.name}. Each
+          rule below is applied to every sale, and each sale in a report links back here.
         </p>
 
         <section className="section">
@@ -58,6 +58,16 @@ export default function Method() {
         <section className="section">
           <h2>{uk2026.name}, 6 Apr 2026 to 5 Apr 2027</h2>
           <Rules pack={uk2026} />
+        </section>
+
+        <section className="section">
+          <h2>{za2027.name}, 1 Mar 2026 to 28 Feb 2027</h2>
+          <Rules pack={za2027} />
+          <p>
+            A report shows the tax both ways: as trading income and as a capital gain. SARS decides which by
+            how often and how you trade; its draft guide of 1 July 2026 says frequent Solana trading often
+            counts as income. The draft may change when SARS finalises it.
+          </p>
         </section>
 
         <section className="section">

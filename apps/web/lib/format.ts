@@ -35,6 +35,13 @@ export function ngn(v: Decimal | string | null): string {
   return `${d.lt(0) ? "-" : ""}₦${fixed(d, 0)}`;
 }
 
+/** R1,234,567 in whole rand. */
+export function zar(v: Decimal | string | null): string {
+  if (v === null) return "Not priced";
+  const d = D(v).toDecimalPlaces(0);
+  return `${d.lt(0) ? "-" : ""}R${fixed(d, 0)}`;
+}
+
 /** A CBN rate as published, ₦1,396.4937. */
 export function ngnRate(v: string): string {
   const [int = "0", frac] = v.split(".");

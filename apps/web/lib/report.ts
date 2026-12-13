@@ -4,6 +4,7 @@ import {
   cbnNfem,
   computeNg2026,
   computeUk2026,
+  computeZa2027,
   D,
   foundCost,
   type GroupWallet,
@@ -20,17 +21,20 @@ import {
   type UkInputs,
   type UkReport,
   uk2026,
+  ZA_USD_RATE,
+  type ZaInputs,
+  za2027,
 } from "@owo/core";
 import { suggestWallets } from "@owo/sources";
-import { day, gbp, ngn, ngnRate, qty, short, usd } from "./format";
+import { day, gbp, ngn, ngnRate, qty, short, usd, zar } from "./format";
 import { historyFromText } from "./history";
 
 export type DataKind = "example" | "live" | "sample";
-export type Country = "NG" | "GB";
+export type Country = "NG" | "GB" | "ZA";
 
-/** Reads the country from a report link's c parameter. Nigeria unless it says uk. */
+/** Reads the country from a report link's c parameter: uk, za, else Nigeria. */
 export function countryFrom(c: unknown): Country {
-  return c === "uk" ? "GB" : "NG";
+  return c === "uk" ? "GB" : c === "za" ? "ZA" : "NG";
 }
 
 export interface WalletView {
@@ -182,8 +186,12 @@ export function ukInputs(input: BuildInput): UkInputs {
   return input.otherIncome ? { taxableIncomeGbp: D(input.otherIncome) } : {};
 }
 
+export function zaInputs(input: BuildInput): ZaInputs {
+  return input.otherIncome ? { otherIncomeZar: D(input.otherIncome) } : {};
+}
+
 export function buildReport(input: BuildInput): ReportView {
-  return input.country === "GB" ? buildUk(input) : buildNg(input);
+  return input.country === "GB" ? buildUk(input) : input.country === "ZA" ? buildZa(input) : buildNg(input);
 }
 
 function walletViews(wallets: GroupWallet[], salesBy: Map<string, number>): WalletView[] {
@@ -333,6 +341,97 @@ function buildNg(input: BuildInput): ReportView {
     checks: checkCount(rows),
     rules: ng2026.rules.map((r) => ({ id: r.id, text: r.text, source: r.source })),
     rateSource: `${cbnNfem().source}, read ${cbnNfem().retrieved}`,
+    moves: reading.moves.length,
+  };
+}
+
+function buildZa(input: BuildInput): ReportView {
+  const { wallets, events } = input;
+  const opening = input.opening ?? [];
+  const labels = new Map(wallets.map((w) => [w.address, w.label]));
+  const inYear = (t: number) => {
+    const d = localDate(t, za2027.utcOffsetMinutes);
+    return d >= za2027.taxYear.start && d <= za2027.taxYear.end;
+  };
+  const fc = foundCost(wallets, events, inYear, opening);
+  const reading = readLedger({ wallets, events, opening });
+  const za = computeZa2027(reading, zaInputs(input));
+  const rate = ZA_USD_RATE.rate.toString();
+
+  const salesBy = new Map<string, number>();
+  for (const r of za.rows) salesBy.set(r.disposal.wallet, (salesBy.get(r.disposal.wallet) ?? 0) + 1);
+
+  const rows: RowView[] = za.rows
+    .map((r) => {
+      const d = r.disposal;
+      const other = d.slices.find((s) => s.wallet !== null && s.wallet !== d.wallet);
+      return {
+        id: d.eventId,
+        date: r.date,
+        dateText: day(r.date),
+        wallet: labels.get(d.wallet) ?? short(d.wallet),
+        symbol: d.symbol,
+        qty: qty(d.qty),
+        proceeds: usd(d.proceedsUsd),
+        cost: d.costStatus === "unknown" ? "Unknown" : usd(d.costUsd),
+        gain: usd(d.gainUsd),
+        home: zar(r.gainZar),
+        loss: d.gainUsd?.lt(0) ?? false,
+        costStatus: d.costStatus,
+        costFrom: other?.wallet ? (labels.get(other.wallet) ?? short(other.wallet)) : null,
+        priceText: priceText(d.price),
+        rateText: `R${rate} per dollar, ${ZA_USD_RATE.label}`,
+        rules: r.rules,
+        sig: d.sig,
+        check: checkView(checksBy(input.events).get(d.eventId)),
+      };
+    })
+    .sort(byDateDesc);
+
+  const t = za.totals;
+  return {
+    kind: input.kind,
+    country: "ZA",
+    place: "South Africa",
+    packName: za2027.name,
+    period: "1 Mar 2026 to 28 Feb 2027",
+    columns: { gain: "Gain", home: "Gain in rand", homeShort: "Rand" },
+    wallets: walletViews(wallets, salesBy),
+    suggestions: suggestionViews(wallets, events),
+    outside: outsideView(wallets, events),
+    unpaired: unpairedMoves(wallets, events, opening),
+    found: {
+      before: fc.singleWallet.unknownCostSales,
+      after: fc.group.unknownCostSales,
+      found: fc.singleWallet.unknownCostSales - fc.group.unknownCostSales,
+      sales: fc.group.sales,
+      measure: "count",
+      noRecord: fc.group.noRecordSales,
+      historyFrom: input.kind === "example" ? null : historyFromText(),
+      gainBefore: usd(fc.singleWallet.gainUsd),
+      gainAfter: usd(fc.group.gainUsd),
+      gainLabel: "Gain in dollars",
+      gainNote: `Across ${fc.group.sales} ${fc.group.sales === 1 ? "sale" : "sales"}, first in first out over all your wallets.`,
+      steps: fc.steps.map((s) => ({
+        label: s.wallet.label,
+        found: s.found,
+        unknownAfter: s.unknownCostSales,
+      })),
+    },
+    tax: {
+      cryptoTax: zar(t.revenue.taxZar),
+      note: `As trading income, which SARS's draft guide says frequent Solana trading often is. As a capital gain instead: ${zar(t.capital.taxZar)} (${zar(t.netZar)} net, less R50,000, 40% included). Other income ${zar(t.otherIncomeZar)}.`,
+      chargeable: zar(t.revenue.addedZar),
+      net: zar(t.netZar),
+      carried: zar(t.capital.lossCarriedZar),
+      otherIncome: zar(t.otherIncomeZar),
+      gainUsd: usd(t.gainUsd),
+      unpriced: za.counts.unpriced,
+    },
+    rows,
+    checks: checkCount(rows),
+    rules: za2027.rules.map((r) => ({ id: r.id, text: r.text, source: r.source })),
+    rateSource: ZA_USD_RATE.label,
     moves: reading.moves.length,
   };
 }

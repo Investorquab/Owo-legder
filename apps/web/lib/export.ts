@@ -3,11 +3,12 @@ import {
   cbnNfem,
   computeNg2026,
   computeUk2026,
+  computeZa2027,
   hmrcUsdMonthly,
   type PriceSource,
   readLedger,
 } from "@owo/core";
-import { type BuildInput, ngInputs, ukInputs } from "./report";
+import { type BuildInput, ngInputs, ukInputs, zaInputs } from "./report";
 
 const NOTE =
   "Owo Ledger estimate under NRS Information Circular 2026/21 and the Nigeria Tax Act 2025. Not tax advice. Data by CoinGecko API; naira rates from the CBN NFEM table.";
@@ -121,6 +122,7 @@ function ukCsv(input: BuildInput): string {
 
 export function disposalCsv(input: BuildInput): string {
   if (input.country === "GB") return ukCsv(input);
+  if (input.country === "ZA") return zaCsv(input);
   const labels = new Map(input.wallets.map((w) => [w.address, w.label]));
   const reading = readLedger({ wallets: input.wallets, events: input.events, opening: input.opening ?? [] });
   const ng = computeNg2026(reading, cbnNfem(), ngInputs(input));
@@ -145,6 +147,64 @@ export function disposalCsv(input: BuildInput): string {
         r.rate.rate.toFixed(),
         r.rate.date,
         r.gainNgn?.toDecimalPlaces(2).toFixed() ?? null,
+        source(d.price),
+        d.sig,
+        r.rules.join(" "),
+      ]
+        .map(cell)
+        .join(","),
+    );
+  }
+  return `${lines.join("\r\n")}\r\n`;
+}
+
+const ZA_NOTE =
+  "Owo Ledger estimate under SARS rules for 1 Mar 2026 to 28 Feb 2027 (barter swaps, first in first out). Not tax advice. Data by CoinGecko API; rand at SARS's average rate for the 12 months to November 2026, provisional.";
+
+export const ZA_CSV_HEADER = [
+  "date_sa",
+  "time_utc",
+  "wallet",
+  "wallet_address",
+  "token",
+  "mint",
+  "quantity",
+  "proceeds_usd",
+  "cost_usd",
+  "cost_status",
+  "cost_from_wallet",
+  "gain_usd",
+  "zar_per_usd",
+  "gain_zar",
+  "price_source",
+  "transaction",
+  "rules",
+];
+
+function zaCsv(input: BuildInput): string {
+  const labels = new Map(input.wallets.map((w) => [w.address, w.label]));
+  const reading = readLedger({ wallets: input.wallets, events: input.events, opening: input.opening ?? [] });
+  const za = computeZa2027(reading, zaInputs(input));
+  const lines = [cell(ZA_NOTE), ZA_CSV_HEADER.join(",")];
+  for (const r of [...za.rows].sort((a, b) => a.disposal.time - b.disposal.time)) {
+    const d = r.disposal;
+    const other = d.slices.find((s) => s.wallet !== null && s.wallet !== d.wallet)?.wallet ?? null;
+    lines.push(
+      [
+        r.date,
+        new Date(d.time * 1000).toISOString(),
+        labels.get(d.wallet) ?? "",
+        d.wallet,
+        d.symbol,
+        d.mint,
+        d.qty.toFixed(),
+        d.proceedsUsd?.toDecimalPlaces(6).toFixed() ?? null,
+        d.costStatus === "unknown" ? null : d.costUsd.toDecimalPlaces(6).toFixed(),
+        d.costStatus,
+        other ? (labels.get(other) ?? other) : null,
+        d.gainUsd?.toDecimalPlaces(6).toFixed() ?? null,
+        za.rate.rate.toFixed(),
+        r.gainZar?.toDecimalPlaces(2).toFixed() ?? null,
         source(d.price),
         d.sig,
         r.rules.join(" "),

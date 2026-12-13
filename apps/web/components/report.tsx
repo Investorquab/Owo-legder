@@ -90,13 +90,16 @@ function hiddenFields(base: string) {
 
 function IncomeForm({ view, base, income }: { view: ReportView; base: string; income?: string }) {
   const uk = view.country === "GB";
+  const za = view.country === "ZA";
   return (
     <form className="income no-print" method="get" action="/r">
       {hiddenFields(base)}
       <label htmlFor="oi">
         {uk
           ? "Your taxable income for 2026 to 2027, after the personal allowance, in pounds"
-          : "Your other taxable income for 2026, in naira"}
+          : za
+            ? "Your other taxable income for 1 Mar 2026 to 28 Feb 2027, in rand"
+            : "Your other taxable income for 2026, in naira"}
       </label>
       <div className="paste">
         <input
@@ -130,7 +133,7 @@ export function Summary({
 }: {
   view: ReportView;
   base: string;
-  countryHref?: (c: "ng" | "uk") => string;
+  countryHref?: (c: "ng" | "uk" | "za") => string;
   income?: string;
 }) {
   const f = view.found;
@@ -150,6 +153,9 @@ export function Summary({
           </Link>
           <Link href={countryHref("uk")} aria-current={view.country === "GB" ? "true" : undefined}>
             UK 2026 to 2027
+          </Link>
+          <Link href={countryHref("za")} aria-current={view.country === "ZA" ? "true" : undefined}>
+            South Africa 2026 to 2027
           </Link>
         </nav>
       ) : null}
@@ -230,6 +236,13 @@ const RULE_NAMES: Record<string, string> = {
   "thirty-day": "30 day rule",
   pool: "Pool average",
   "gbp-rate": "HMRC rate",
+  "za-swap": "Swap is a disposal",
+  "za-fifo": "First in first out",
+  "za-rate": "SARS average rate",
+  "za-revenue": "Trading income",
+  "za-capital": "Capital gain",
+  "za-brackets": "Tax brackets",
+  "za-losses": "Capital losses",
 };
 
 export type Show = "all" | "found" | "unknown";
@@ -272,7 +285,7 @@ export function Sales({ view, show, base }: { view: ReportView; show: Show; base
         ) : null}
         <div className="filters">
           {tab("all", "All")}
-          {view.country === "NG" ? tab("found", "Cost from another wallet") : null}
+          {view.country !== "GB" ? tab("found", "Cost from another wallet") : null}
           {tab("unknown", "Unknown cost")}
           <a href={base.replace("/r?", "/r/sales.csv?")} download>
             Download CSV
@@ -316,7 +329,7 @@ export function Sales({ view, show, base }: { view: ReportView; show: Show; base
                       {r.gain}
                     </span>
                     <span
-                      className={`r${view.country === "NG" ? " num" : ""}${r.loss && view.country === "NG" ? " loss" : ""}`}
+                      className={`r${view.country !== "GB" ? " num" : ""}${r.loss && view.country !== "GB" ? " loss" : ""}`}
                     >
                       <span className="lbl">{view.columns.homeShort}</span>
                       {r.home}

@@ -26,7 +26,7 @@ export default function Landing() {
             <p>
               Owo Ledger reads all your Solana wallets as one person, so coins you move from your main wallet
               to a trading bot keep what you paid for them. Then it works out your tax estimate for Nigeria
-              2026 or the UK 2026 to 2027.
+              2026, the UK 2026 to 2027 or South Africa 2026 to 2027.
             </p>
             <div className="ctas">
               <Link className="btn" href="/r?sample=1">
@@ -154,7 +154,7 @@ export default function Landing() {
 
         <section className="section" aria-labelledby="countries-title">
           <h2 id="countries-title">Countries</h2>
-          <ul className="cards-3">
+          <ul className="cards-2">
             <li className="card country-card">
               <h3>Nigeria 2026</h3>
               <ul>
@@ -175,11 +175,21 @@ export default function Landing() {
                 <li>Each rule linked to the HMRC manual</li>
               </ul>
             </li>
+            <li className="card country-card">
+              <h3>South Africa 2026 to 2027</h3>
+              <ul>
+                <li>Every swap is a barter, so a disposal</li>
+                <li>First in first out, as SARS requires for crypto</li>
+                <li>Read both ways: trading income and capital gain</li>
+                <li>R50,000 exclusion and 40% inclusion</li>
+                <li>Brackets from 18% to 45%, each rule linked to SARS</li>
+              </ul>
+            </li>
             <li className="card country-card next">
               <h3>Next</h3>
               <p>
                 Each country is one rules file on the same engine, checked against its tax authority's own
-                examples. South Africa is being added now; Kenya and Ghana follow.
+                pages and examples. Kenya and Ghana are next.
               </p>
             </li>
           </ul>
@@ -262,6 +272,10 @@ export default function Landing() {
             </li>
             <li>
               UK crypto income is listed but not taxed, and losses from earlier years are not entered yet.
+            </li>
+            <li>
+              South Africa uses SARS's latest published average dollar rate until the 2027 average is out, and
+              its crypto guide is still a draft.
             </li>
           </ul>
         </section>

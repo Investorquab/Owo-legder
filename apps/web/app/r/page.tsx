@@ -108,7 +108,8 @@ export default async function ReportPage({ searchParams }: { searchParams: Param
   const adding = typeof p.add === "string";
   const preset = typeof p.add === "string" && isAddress(p.add) ? p.add : undefined;
   const country = countryFrom(p.c);
-  const withCountry = (root: string) => (c: "ng" | "uk") => (c === "uk" ? `${root}&c=uk` : root);
+  const withCountry = (root: string) => (c: "ng" | "uk" | "za") => (c === "ng" ? root : `${root}&c=${c}`);
+  const code = country === "GB" ? "uk" : country === "ZA" ? "za" : "ng";
   // Income is in the pack's own currency, so a switch of country starts without it.
   const income = incomeFrom(p.oi);
   const withIncome = (link: string) => (income ? `${link}&oi=${income}` : link);
@@ -129,7 +130,7 @@ export default async function ReportPage({ searchParams }: { searchParams: Param
     }
     const view = buildReport({ ...loaded.input, country });
     const countryHref = withCountry("/r?sample=1");
-    const base = withIncome(countryHref(country === "GB" ? "uk" : "ng"));
+    const base = withIncome(countryHref(code));
     const s = loaded.input.sample;
     return (
       <Page>
@@ -192,7 +193,7 @@ export default async function ReportPage({ searchParams }: { searchParams: Param
 
   const root = `/r?g=${g}`;
   const countryHref = withCountry(root);
-  const base = withIncome(countryHref(country === "GB" ? "uk" : "ng"));
+  const base = withIncome(countryHref(code));
   const loaded = await loadInput(p);
   if (!loaded.ok) {
     const e =
