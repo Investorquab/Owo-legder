@@ -5,25 +5,13 @@ import { loadInput } from "../../lib/load";
 import type { MemoState } from "../../lib/memo";
 import { checkMemo } from "../../lib/memo-check";
 import { countryFrom } from "../../lib/report";
-import { checkSignature, walletProofLines } from "../../lib/report-check";
+import { checkSignature, reportParams, walletProofLines } from "../../lib/report-check";
 
 export const metadata = { title: "Verify a report · Owo Ledger" };
 
 type Params = Promise<Record<string, string | string[] | undefined>>;
 
 /** Reads the report parameters out of a pasted Owo Ledger link. Nothing is fetched from the link. */
-function paramsOf(link: string): Record<string, string> | null {
-  const q = link.indexOf("?");
-  if (q < 0) return null;
-  const sp = new URLSearchParams(link.slice(q + 1).split("#")[0]);
-  const out: Record<string, string> = {};
-  for (const k of ["g", "sample", "rh", "rs", "c", "rm"]) {
-    const v = sp.get(k);
-    if (v !== null) out[k] = v;
-  }
-  return out.g || out.sample ? out : null;
-}
-
 export default async function Verify({ searchParams }: { searchParams: Params }) {
   const p = await searchParams;
   const link = typeof p.link === "string" ? p.link.trim().slice(0, 5000) : "";
@@ -33,7 +21,7 @@ export default async function Verify({ searchParams }: { searchParams: Params })
   let proofs: string[] = [];
 
   if (link) {
-    const params = paramsOf(link);
+    const params = reportParams(link);
     const loaded = params ? await loadInput(params) : null;
     if (!params || !loaded) {
       result = {

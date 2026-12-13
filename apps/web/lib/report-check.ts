@@ -36,3 +36,20 @@ export function walletProofLines(wallets: GroupWallet[]): string[] {
     return `${w.label}, ${role} ${w.address}: ${proof}`;
   });
 }
+
+/** Every link parameter that changes the report or its proof. Anything missing here would make a
+ * correctly signed report read as changed on the verify page. */
+export const REPORT_PARAMS = ["g", "sample", "rh", "rs", "c", "rm", "oi"] as const;
+
+/** The report parameters of a pasted report link, or null when it is not one. */
+export function reportParams(link: string): Record<string, string> | null {
+  const q = link.indexOf("?");
+  if (q < 0) return null;
+  const sp = new URLSearchParams(link.slice(q + 1).split("#")[0]);
+  const out: Record<string, string> = {};
+  for (const k of REPORT_PARAMS) {
+    const v = sp.get(k);
+    if (v !== null) out[k] = v;
+  }
+  return out.g || out.sample ? out : null;
+}
