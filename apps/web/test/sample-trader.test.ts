@@ -36,3 +36,19 @@ describe("sample trader", () => {
     }
   });
 });
+
+describe("sample trader, read as one person", () => {
+  it("pairs every move between the two wallets, including swaps paid out to the other wallet", async () => {
+    const { readLedger } = await import("@owo/core");
+    const s = snapshotRead();
+    const moves = readLedger({ wallets: s.wallets, events: s.events }).moves;
+    expect(moves.length).toBeGreaterThan(0);
+    expect(moves.every((m) => m.paired)).toBe(true);
+  });
+  it("suggests a wallet in plain words, by direction, never a pool inside its own swaps", () => {
+    const v = buildReport({ kind: "sample", ...snapshotRead() });
+    const top = v.suggestions[0];
+    expect(top).toBeDefined();
+    expect((top?.sent ?? 0) + (top?.received ?? 0)).toBe(top?.count);
+  });
+});

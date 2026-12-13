@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReportView, RowView, WalletView } from "../lib/report";
+import { Count } from "./count";
 
 const PROOF_TEXT: Record<WalletView["proof"], string> = {
   signed: "Signed, proven yours",
@@ -56,13 +57,23 @@ export function WalletGroup({
       </ol>
       {suggestions[0] ? (
         <p className="hint">
-          <span className="num">{suggestions[0].short}</span> sent coins to this group {suggestions[0].count}{" "}
-          times. If it is yours, signing for it can give those coins their cost.{" "}
+          {suggestionText(suggestions[0])} Is it yours? Adding it can give those coins their cost.{" "}
           {signHref ? <Link href={signHref(suggestions[0].address)}>Add it</Link> : null}
         </p>
       ) : null}
     </section>
   );
+}
+
+function times(n: number) {
+  return n === 1 ? "once" : n === 2 ? "twice" : `${n} times`;
+}
+
+function suggestionText(s: { short: string; sent: number; received: number }) {
+  if (s.sent > 0 && s.received > 0)
+    return `This group sent coins to ${s.short} ${times(s.sent)} and got coins from it ${times(s.received)}.`;
+  if (s.sent > 0) return `This group sent coins to ${s.short} ${times(s.sent)}.`;
+  return `${s.short} sent coins to this group ${times(s.received)}.`;
 }
 
 function plural(n: number, one: string, many: string) {
@@ -145,7 +156,9 @@ export function Summary({
       <h1 className="headline">
         {f.found > 0 ? (
           <>
-            <em className="num">{f.found}</em>{" "}
+            <em className="num">
+              <Count from={0} to={f.found} />
+            </em>{" "}
             {f.measure === "share"
               ? `${f.found === 1 ? "sale's" : "sales'"} worth of coins found their cost`
               : f.found === 1
@@ -168,7 +181,7 @@ export function Summary({
           <p className="k">Sales at unknown cost</p>
           <p className="v num">
             {f.found > 0 ? <span className="was">{f.before}</span> : null}
-            {f.after}
+            <Count from={f.before} to={f.after} />
           </p>
           <p className="note">
             {f.measure === "share"
