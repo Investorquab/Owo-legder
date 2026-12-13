@@ -159,3 +159,38 @@ export function walletEvents(
     ),
   ];
 }
+
+/**
+ * A swap made by one wallet of the group can deliver what it bought straight to another wallet
+ * of the group: the pool pays wallet B inside wallet A's swap (seen 37 times in the sample,
+ * 13 Dec 2026). B's record shows coins in from the pool, which reads as coming from outside.
+ * Read as one person it is a move from A to B, so B's receipt is pointed at A and A gets the
+ * matching send. Read one wallet at a time nothing changes: B still received from outside.
+ */
+export function linkSwapDeliveries(events: ChainEvent[], group: ReadonlySet<string>): ChainEvent[] {
+  const bySig = new Map<string, SwapEvent[]>();
+  for (const e of events) if (e.kind === "swap") bySig.set(e.sig, [...(bySig.get(e.sig) ?? []), e]);
+  const out: ChainEvent[] = [];
+  for (const e of events) {
+    if (e.kind !== "transfer" || e.direction !== "in" || group.has(e.counterparty)) {
+      out.push(e);
+      continue;
+    }
+    const swap = bySig
+      .get(e.sig)
+      ?.find((s) => s.wallet !== e.wallet && group.has(s.wallet) && s.bought.mint === e.leg.mint);
+    if (!swap) {
+      out.push(e);
+      continue;
+    }
+    out.push({ ...e, counterparty: swap.wallet });
+    out.push({
+      ...e,
+      id: `${e.id}:sent-by-swap`,
+      wallet: swap.wallet,
+      direction: "out",
+      counterparty: e.wallet,
+    });
+  }
+  return out;
+}

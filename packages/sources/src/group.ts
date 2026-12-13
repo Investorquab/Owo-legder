@@ -1,6 +1,6 @@
 import type { ChainEvent, GroupWallet, SwapEvent, TransferEvent } from "@owo/core";
 import type { CgTrade, CgTransfer, CoinGecko } from "./coingecko";
-import { learnTokens, type TokenBook, walletEvents } from "./normalize";
+import { learnTokens, linkSwapDeliveries, type TokenBook, walletEvents } from "./normalize";
 import { fillSwapPrices } from "./pricing";
 import { type SolanaRpc, solTransfers } from "./rpc";
 
@@ -99,7 +99,7 @@ export async function eventsFor(
     );
     events.push(...swaps, ...evs.filter((e) => e.kind !== "swap"));
   }
-  return events;
+  return linkSwapDeliveries(events, group);
 }
 
 /** Wallets to suggest: addresses outside the group that the group sends to or receives from often. */
@@ -107,15 +107,20 @@ export function suggestWallets(
   wallets: GroupWallet[],
   events: ChainEvent[],
   minCount = 3,
-): Array<{ address: string; count: number }> {
+): Array<{ address: string; count: number; sent: number; received: number }> {
   const inGroup = new Set(wallets.map((w) => w.address));
-  const counts = new Map<string, number>();
+  // Transfers inside the group's own swaps are pool legs, not a person.
+  const swapSigs = new Set(events.filter((e) => e.kind === "swap").map((e) => e.sig));
+  const counts = new Map<string, { sent: number; received: number }>();
   for (const e of events) {
-    if (e.kind !== "transfer" || inGroup.has(e.counterparty)) continue;
-    counts.set(e.counterparty, (counts.get(e.counterparty) ?? 0) + 1);
+    if (e.kind !== "transfer" || inGroup.has(e.counterparty) || swapSigs.has(e.sig)) continue;
+    const c = counts.get(e.counterparty) ?? { sent: 0, received: 0 };
+    if (e.direction === "out") c.sent++;
+    else c.received++;
+    counts.set(e.counterparty, c);
   }
   return [...counts.entries()]
-    .filter(([, n]) => n >= minCount)
-    .map(([address, count]) => ({ address, count }))
+    .map(([address, c]) => ({ address, count: c.sent + c.received, ...c }))
+    .filter((s) => s.count >= minCount)
     .sort((a, b) => b.count - a.count);
 }

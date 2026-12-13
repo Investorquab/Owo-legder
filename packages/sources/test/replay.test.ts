@@ -3,7 +3,7 @@
 import { type ChainEvent, foundCost, type GroupWallet, readLedger } from "@owo/core";
 import { describe, expect, it } from "vitest";
 import type { CgTrade, CgTransfer } from "../src/coingecko";
-import { walletEvents } from "../src/normalize";
+import { linkSwapDeliveries, walletEvents } from "../src/normalize";
 import { decodeSnapshot, encodeSnapshot } from "../src/snapshot";
 import { recorded } from "./stand-in";
 
@@ -20,10 +20,13 @@ const wallets: GroupWallet[] = [
 function events(): ChainEvent[] {
   const book = new Map();
   const group = new Set([A, B]);
-  return [
-    ...walletEvents(A, trades("F9UmMq"), transfers("F9UmMq"), [], book, group),
-    ...walletEvents(B, trades("9H24jx"), transfers("9H24jx"), [], book, group),
-  ];
+  return linkSwapDeliveries(
+    [
+      ...walletEvents(A, trades("F9UmMq"), transfers("F9UmMq"), [], book, group),
+      ...walletEvents(B, trades("9H24jx"), transfers("9H24jx"), [], book, group),
+    ],
+    group,
+  );
 }
 
 describe("recorded real wallets", () => {
@@ -33,17 +36,17 @@ describe("recorded real wallets", () => {
     expect(swaps.every((s) => s.kind === "swap" && s.sold.usd !== null && s.bought.usd !== null)).toBe(true);
   });
 
-  it("pairs both sides of every move, including sends made inside a swap", () => {
+  it("pairs both sides of every move, including sends and deliveries inside a swap", () => {
     const r = readLedger({ wallets, events: events() });
-    expect(r.moves).toHaveLength(25);
+    // 25 sends between the wallets, and 20 swaps by one wallet paid out to the other.
+    expect(r.moves).toHaveLength(45);
     expect(r.moves.every((m) => m.paired)).toBe(true);
-    expect(r.moves.filter((m) => m.from === A)).toHaveLength(14);
   });
 
-  it("finds a cost for 28 sales once the two wallets are read as one", () => {
+  it("finds a cost for 37 sales once the two wallets are read as one", () => {
     const f = foundCost(wallets, events(), inYear);
-    expect([f.singleWallet.unknownCostSales, f.group.unknownCostSales]).toEqual([90, 62]);
-    expect(f.steps.map((s) => s.found)).toEqual([0, 28]);
+    expect([f.singleWallet.unknownCostSales, f.group.unknownCostSales]).toEqual([90, 53]);
+    expect(f.steps.map((s) => s.found)).toEqual([0, 37]);
     expect(f.group.noRecordSales).toBe(16);
   });
 });

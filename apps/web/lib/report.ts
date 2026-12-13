@@ -45,6 +45,9 @@ export interface SuggestionView {
   address: string;
   short: string;
   count: number;
+  /** Times the group sent coins to it, and received coins from it. */
+  sent: number;
+  received: number;
 }
 
 export interface StepView {
@@ -177,7 +180,7 @@ function suggestionViews(wallets: GroupWallet[], events: ChainEvent[]): Suggesti
   return suggestWallets(
     wallets.filter((w) => w.proof !== "unproven"),
     events,
-  ).map((s) => ({ address: s.address, short: short(s.address), count: s.count }));
+  ).map((s) => ({ ...s, short: short(s.address) }));
 }
 
 const byDateDesc = (a: RowView, b: RowView) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0);

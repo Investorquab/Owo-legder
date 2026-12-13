@@ -71,7 +71,7 @@ describe("wallet suggestions", () => {
       ...[7, 8, 9].map((i) => tr(MAIN, i)),
     ];
     expect(suggestWallets([{ address: MAIN, label: "Main", proof: "signed" }], events)).toEqual([
-      { address: "Often", count: 4 },
+      { address: "Often", count: 4, sent: 4, received: 0 },
     ]);
   });
 });
