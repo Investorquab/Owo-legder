@@ -171,7 +171,7 @@ packages/sources/    CoinGecko and Solana RPC clients
 - An estimate, not tax advice. It is not a filing.
 - Solana only. Other chains and centralised exchanges are not read.
 - Nigeria: you enter other income after reliefs yourself; reliefs, deductions and losses from earlier years are not worked out. UK: income from crypto (airdrops, rewards) is listed but not taxed, and losses from earlier years are not entered yet.
-- The CBN rate table ends on 11 Dec 2026 and the HMRC table on Dec 2026; later dates show a missing-rate notice.
+- The CBN rate table ends on 11 Dec 2026 and the HMRC table covers up to December 2026. Sales after 18 Dec 2026 (Nigeria, 7 days past the last CBN rate) or after 31 Dec 2026 (UK) are left out of the report, with a notice saying how many, until the tables are refreshed.
 - Wallet trades and transfers need a paid CoinGecko plan.
 - CoinGecko's wallet history starts around March 2026, so each wallet is read from 1 Mar 2026 (`OWO_HISTORY_FROM`). Anything bought before then shows as "unknown cost". Those sales are counted apart, as having no purchase on record, and never count toward the found-cost number. Nigeria's 2026 year is therefore read from March, not January; the UK 2026 to 2027 year (from 6 Apr 2026) is read in full.
 - A wallet with more than 500 transactions in the period has only its newest 500 read for SOL moves, and the report says so. A wallet with more than 12,000 trades in one month is not read.

@@ -3,13 +3,21 @@ import "server-only";
 import { headers } from "next/headers";
 import { decodeGroup, provenGroup } from "./group-url";
 import { type LiveError, LiveUnavailable, liveConfigured, liveEvents } from "./live";
-import { type BuildInput, incomeFrom } from "./report";
+import { clipToRates } from "./rate-window";
+import { type BuildInput, countryFrom, incomeFrom } from "./report";
 import { sampleRead } from "./sample-trader";
 
 export type LoadResult =
   { ok: true; input: BuildInput } | { ok: false; reason: LiveError | "bad-link" | "no-group" };
 
 export async function loadInput(p: Record<string, string | string[] | undefined>): Promise<LoadResult> {
+  const r = await loadUnclipped(p);
+  if (!r.ok) return r;
+  const clip = clipToRates(r.input.events, countryFrom(p.c));
+  return { ok: true, input: { ...r.input, events: clip.events, ratesCut: clip.cut } };
+}
+
+async function loadUnclipped(p: Record<string, string | string[] | undefined>): Promise<LoadResult> {
   const income = incomeFrom(p.oi);
   const extra = income ? { otherIncome: income } : {};
   if (p.sample === "1") return { ok: true, input: { kind: "sample", ...(await sampleRead()), ...extra } };

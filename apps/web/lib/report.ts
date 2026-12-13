@@ -159,6 +159,8 @@ export interface BuildInput {
   country?: Country;
   /** For the sample trader: read live just now, or the dated snapshot. */
   sample?: { source: "live" | "snapshot"; asOf: string };
+  /** Sales left out because they fall after the rate table in this copy. */
+  ratesCut?: { sales: number; lastDay: string; table: string } | null;
 }
 
 /** A plain amount from a link: digits with up to two decimals. Anything else is ignored. */

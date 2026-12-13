@@ -48,6 +48,17 @@ function State({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
+function RatesNotice({ cut }: { cut?: { sales: number; lastDay: string; table: string } | null }) {
+  if (!cut) return null;
+  return (
+    <p className="notice">
+      {cut.sales === 1 ? "1 sale" : `${cut.sales} sales`} after {cut.lastDay} {cut.sales === 1 ? "is" : "are"}{" "}
+      not counted yet: the {cut.table} in this copy of Owo Ledger has no rate for{" "}
+      {cut.sales === 1 ? "it" : "them"}.
+    </p>
+  );
+}
+
 function SignatureLine(props: {
   signature: SignatureState;
   base: string;
@@ -131,6 +142,7 @@ export default async function ReportPage({ searchParams }: { searchParams: Param
               ? `Snapshot from ${timeText(s.asOf)}, shown while the live read is not ready.`
               : ""}
         </p>
+        <RatesNotice cut={loaded.input.ratesCut} />
         {loaded.input.partialSol?.length ? (
           <p className="notice">
             SOL sent between these wallets was read for the newest 500 transactions only. Token and coin
@@ -242,6 +254,7 @@ export default async function ReportPage({ searchParams }: { searchParams: Param
           ) : (
             <>
               <Summary view={view} base={base} countryHref={countryHref} income={income} />
+              <RatesNotice cut={loaded.input.ratesCut} />
               {loaded.input.partialSol?.length ? (
                 <p className="notice" style={{ margin: "14px 0 0" }}>
                   {view.wallets

@@ -45,6 +45,9 @@ export default async function SummaryPage({ searchParams }: { searchParams: Para
                   {loaded.input.kind === "sample"
                     ? ". Sample trader: two public wallets linked by transfers, not proven to be one person."
                     : "."}
+                  {loaded.input.ratesCut
+                    ? ` Sales after ${loaded.input.ratesCut.lastDay} are not counted yet: the ${loaded.input.ratesCut.table} here has no rate for them.`
+                    : ""}
                 </p>
                 <div className="ctas no-print" style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                   <PrintButton />
