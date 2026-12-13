@@ -15,8 +15,8 @@ export default function Landing() {
             <h1>Your wallets are one person. Your tax should be too.</h1>
             <p>
               Owo Ledger reads all your Solana wallets as one person, so coins you move from your main wallet
-              to a trading bot keep what you paid for them. Then it works out your 2026 tax estimate for
-              Nigeria.
+              to a trading bot keep what you paid for them. Then it works out your tax estimate for Nigeria
+              2026 or the UK 2026 to 2027.
             </p>
             <div className="ctas">
               <Link className="btn" href="/r?sample=1">
