@@ -89,8 +89,9 @@ export async function eventsFor(
     }
   }
   const events: ChainEvent[] = [];
+  const group = new Set(raw.map((w) => w.address));
   for (const w of raw) {
-    const evs = walletEvents(w.address, w.trades, w.transfers, w.sol, book);
+    const evs = walletEvents(w.address, w.trades, w.transfers, w.sol, book, group);
     const swaps = await fillSwapPrices(
       cg,
       network,

@@ -81,17 +81,22 @@ function transferAmount(t: CgTransfer): Decimal {
 /**
  * Token transfers become transfer events. Transfers inside a swap's own transaction are the
  * swap's legs moving through the pool, so they are dropped to avoid counting the swap twice.
+ * The exception is a transfer to or from another wallet of the group: a bot that buys and
+ * passes the coins to the person's other wallet in the same transaction (seen in real data,
+ * 13 Dec 2026) is a move between their own wallets.
  */
 export function transfersToEvents(
   wallet: string,
   transfers: CgTransfer[],
   swapSigs: Set<string>,
   book: TokenBook,
+  group: ReadonlySet<string> = new Set(),
 ): TransferEvent[] {
   const out: TransferEvent[] = [];
   for (const t of transfers) {
     const a = t.attributes;
-    if (swapSigs.has(a.tx_hash)) continue;
+    const counterparty = a.direction === "out" ? a.to_address : a.from_address;
+    if (swapSigs.has(a.tx_hash) && !(counterparty !== wallet && group.has(counterparty))) continue;
     const qty = transferAmount(t);
     if (qty.lte(0)) continue;
     const mint = mintOf(a.token_address);
@@ -102,7 +107,7 @@ export function transfersToEvents(
       time: seconds(a.block_timestamp),
       sig: a.tx_hash,
       direction: a.direction,
-      counterparty: a.direction === "out" ? a.to_address : a.from_address,
+      counterparty,
       leg: {
         mint,
         symbol: symbolOf(book, mint),
@@ -125,25 +130,32 @@ export function learnTokens(transfers: CgTransfer[], book: TokenBook): void {
   }
 }
 
-/** All events for one wallet, trades first so their signatures can filter the transfers. */
+/**
+ * All events for one wallet, trades first so their signatures can filter the transfers.
+ * `group` is every wallet read for the report, so moves to them inside a swap are kept.
+ */
 export function walletEvents(
   wallet: string,
   trades: CgTrade[],
   transfers: CgTransfer[],
   extra: TransferEvent[],
   book: TokenBook,
+  group: ReadonlySet<string> = new Set(),
 ): ChainEvent[] {
   learnTokens(transfers, book);
   const swaps = trades
     .filter((t) => t.attributes.tx_from_address === wallet)
     .map((t) => tradeToSwap(wallet, t, book));
   const sigs = new Set(swaps.map((s) => s.sig));
-  const moves = transfersToEvents(wallet, transfers, sigs, book);
+  const moves = transfersToEvents(wallet, transfers, sigs, book, group);
   // SOL moves read from RPC are kept only for transactions CoinGecko did not already return SOL for.
   const solSigs = new Set(moves.filter((m) => m.leg.mint === SOL_MINT).map((m) => m.sig));
   return [
     ...swaps,
     ...moves,
-    ...extra.filter((e) => !sigs.has(e.sig) && !(e.leg.mint === SOL_MINT && solSigs.has(e.sig))),
+    ...extra.filter(
+      (e) =>
+        (!sigs.has(e.sig) || group.has(e.counterparty)) && !(e.leg.mint === SOL_MINT && solSigs.has(e.sig)),
+    ),
   ];
 }
