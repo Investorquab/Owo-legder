@@ -344,3 +344,49 @@ export function Sales({ view, show, base }: { view: ReportView; show: Show; base
     </section>
   );
 }
+
+/** Wallets outside the group that coins went to or came from, with a way to add one. */
+export function Outside({ view, addHref }: { view: ReportView; addHref?: (address: string) => string }) {
+  const { list, total } = view.outside;
+  if (list.length === 0 && view.unpaired === 0) return null;
+  return (
+    <section className="card outside" aria-labelledby="outside-title">
+      <h2 id="outside-title">Wallets outside the group</h2>
+      <p className="outside-note">
+        Coins sent out are not sales, and coins that came in have no known cost. If one of these wallets is
+        yours, add it and those coins keep their cost.
+        {total > list.length ? ` The ${list.length} busiest of ${total} are shown.` : ""}
+      </p>
+      <ul className="outside-list">
+        {list.map((o) => (
+          <li key={o.address}>
+            <span className="num addr" title={o.address}>
+              {o.short}
+            </span>
+            <span>
+              {[
+                o.sent > 0 ? `coins sent to it ${times(o.sent)}` : "",
+                o.received > 0 ? `coins from it ${times(o.received)}` : "",
+              ]
+                .filter(Boolean)
+                .join(", ")}
+              {o.tokens.length ? ` · ${o.tokens.join(", ")}` : ""}
+            </span>
+            {addHref ? (
+              <Link className="btn ghost small" href={addHref(o.address)}>
+                This is also mine
+              </Link>
+            ) : null}
+          </li>
+        ))}
+      </ul>
+      {view.unpaired > 0 ? (
+        <p className="outside-note">
+          {view.unpaired === 1 ? "1 move" : `${view.unpaired} moves`} between your wallets showed only one
+          side in the data. {view.unpaired === 1 ? "It is" : "They are"} still treated as your own coins
+          moving.
+        </p>
+      ) : null}
+    </section>
+  );
+}

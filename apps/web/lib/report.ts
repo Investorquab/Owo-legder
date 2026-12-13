@@ -50,6 +50,15 @@ export interface SuggestionView {
   received: number;
 }
 
+/** A wallet outside the group that coins went to or came from, for the person to label. */
+export interface OutsideView {
+  address: string;
+  short: string;
+  sent: number;
+  received: number;
+  tokens: string[];
+}
+
 export interface StepView {
   label: string;
   found: number;
@@ -88,6 +97,10 @@ export interface ReportView {
   columns: { gain: string; home: string; homeShort: string };
   wallets: WalletView[];
   suggestions: SuggestionView[];
+  /** Wallets outside the group, busiest first (at most 12), and how many there are in all. */
+  outside: { list: OutsideView[]; total: number };
+  /** Moves between group wallets where only one side was seen. */
+  unpaired: number;
   found: {
     before: number;
     after: number;
@@ -176,6 +189,29 @@ function walletViews(wallets: GroupWallet[], salesBy: Map<string, number>): Wall
   }));
 }
 
+function outsideView(wallets: GroupWallet[], events: ChainEvent[]): { list: OutsideView[]; total: number } {
+  const read = wallets.filter((w) => w.proof !== "unproven");
+  const all = suggestWallets(read, events, 1);
+  const tokens = new Map<string, Set<string>>();
+  for (const e of events)
+    if (e.kind === "transfer")
+      tokens.set(e.counterparty, (tokens.get(e.counterparty) ?? new Set()).add(e.leg.symbol));
+  return {
+    list: all.slice(0, 12).map((s) => ({
+      address: s.address,
+      short: short(s.address),
+      sent: s.sent,
+      received: s.received,
+      tokens: [...(tokens.get(s.address) ?? [])].slice(0, 4),
+    })),
+    total: all.length,
+  };
+}
+
+function unpairedMoves(wallets: GroupWallet[], events: ChainEvent[], opening: OpeningLot[]): number {
+  return readLedger({ wallets, events, opening }).moves.filter((m) => !m.paired).length;
+}
+
 function suggestionViews(wallets: GroupWallet[], events: ChainEvent[]): SuggestionView[] {
   return suggestWallets(
     wallets.filter((w) => w.proof !== "unproven"),
@@ -236,6 +272,8 @@ function buildNg(input: BuildInput): ReportView {
     columns: { gain: "Gain", home: "Gain in naira", homeShort: "Naira" },
     wallets: walletViews(wallets, salesBy),
     suggestions: suggestionViews(wallets, events),
+    outside: outsideView(wallets, events),
+    unpaired: unpairedMoves(wallets, events, input.opening ?? []),
     found: {
       before: fc.singleWallet.unknownCostSales,
       after: fc.group.unknownCostSales,
@@ -352,6 +390,8 @@ function buildUk(input: BuildInput): ReportView {
     columns: { gain: "Gain", home: "Matched with", homeShort: "Matched" },
     wallets: walletViews(wallets, salesBy),
     suggestions: suggestionViews(wallets, events),
+    outside: outsideView(wallets, events),
+    unpaired: unpairedMoves(wallets, events, input.opening ?? []),
     found: {
       before,
       after,

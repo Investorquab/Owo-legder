@@ -52,3 +52,14 @@ describe("sample trader, read as one person", () => {
     expect((top?.sent ?? 0) + (top?.received ?? 0)).toBe(top?.count);
   });
 });
+
+describe("wallets outside the group", () => {
+  it("lists them by direction, leaves out the two sample wallets and pool legs", () => {
+    const v = buildReport({ kind: "sample", ...snapshotRead() });
+    const inGroup = new Set(SAMPLE_WALLETS.map((w) => w.address));
+    expect(v.outside.list.length).toBeGreaterThan(0);
+    expect(v.outside.list.length).toBeLessThanOrEqual(12);
+    expect(v.outside.list.every((o) => !inGroup.has(o.address) && o.sent + o.received > 0)).toBe(true);
+    expect(v.unpaired).toBe(0);
+  });
+});

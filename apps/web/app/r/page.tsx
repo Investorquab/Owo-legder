@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { AddWallet } from "../../components/add-wallet";
 import { Footer, Header } from "../../components/chrome";
 import { MemoLine } from "../../components/memo-line";
-import { Sales, type Show, Summary, WalletGroup } from "../../components/report";
+import { Outside, Sales, type Show, Summary, WalletGroup } from "../../components/report";
 import { SignReport } from "../../components/sign-report";
 import { WriteMemo } from "../../components/write-memo";
 import { decodeGroup, type LinkGroup } from "../../lib/group-url";
@@ -142,6 +142,7 @@ export default async function ReportPage({ searchParams }: { searchParams: Param
           <div>
             <Summary view={view} base={base} countryHref={countryHref} income={income} />
             <Sales view={view} show={show} base={base} />
+            <Outside view={view} />
           </div>
         </div>
       </Page>
@@ -268,6 +269,7 @@ export default async function ReportPage({ searchParams }: { searchParams: Param
                 />
               ) : null}
               <Sales view={view} show={show} base={base} />
+              <Outside view={view} addHref={signHref} />
             </>
           )}
         </div>
