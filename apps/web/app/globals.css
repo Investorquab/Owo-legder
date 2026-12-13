@@ -744,3 +744,18 @@ a {
 .outside-list .btn {
   margin-left: auto;
 }
+
+/* Per-trade price checks */
+.checks-line {
+  flex-basis: 100%;
+  order: 3;
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+.checked b {
+  color: var(--ink);
+}
+.check-off b {
+  color: var(--thread-ink);
+}

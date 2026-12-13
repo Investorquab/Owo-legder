@@ -1,5 +1,5 @@
 {
-  "takenAt": "2026-12-13T15:12:54.757Z",
+  "takenAt": "2026-12-13T15:36:30.129Z",
   "historyFrom": "2026-03-01T00:00:00Z",
   "wallets": [
     { "address": "F9UmMq9JHLpSTdYT3oJSFBr3Eys6Y2DLBGtp7ZivGnxx", "label": "Wallet A", "proof": "marked" },
@@ -32,6 +32,13 @@
           "kind": "trade",
           "ref": "solana_481052032_5QU7HBVv1f32JG5rbFUTQprkueQuGwEbnotLsDhnstATsbeSaDykGXarJF4kipW2PNNBoGdnajZREPbpCXTc9jiY_68_1797174392"
         }
+      },
+      "priceCheck": {
+        "minute": 1797174360,
+        "price": "0.999641",
+        "low": "0.9986674652554934",
+        "high": "0.9996511275123633",
+        "inside": true
       }
     },
     {
@@ -424,6 +431,13 @@
           "kind": "trade",
           "ref": "solana_481046489_4epehXLP3jnCtbFVTpAn8jtS1iMozW4KA6dMqo2ydVeKUD5sFb5NfrakLmFRhWSbzyMuX5VJPv58o8zMAN1TfKKb_35_1797173202"
         }
+      },
+      "priceCheck": {
+        "minute": 1797173160,
+        "price": "0.0000131132",
+        "low": "0.000012005587361008991",
+        "high": "0.000013920487016951172",
+        "inside": true
       }
     },
     {
@@ -816,6 +830,13 @@
           "kind": "trade",
           "ref": "solana_481028382_3DxcMzbcZymFMhCPBZyd5sr3Wd7T6tHVYej3r2YvvQavUzXu2YjmTKTPQbcjWGqQRbzdM1m9ZJNDJuoXY9aRTab5_68_1797169312"
         }
+      },
+      "priceCheck": {
+        "minute": 1797169260,
+        "price": "0.998825",
+        "low": "0.9988251927317752",
+        "high": "0.9989318914920181",
+        "inside": true
       }
     },
     {
@@ -1208,6 +1229,13 @@
           "kind": "trade",
           "ref": "solana_481020330_yB1ihAmF9SffepKSZELbXx1VRpwFUzxAtcQo78qvXwu1wLAmqmG3y62Vgk6YFXEc4jm4QE2hmG4Ffp8ptH9uJyP_61_1797167580"
         }
+      },
+      "priceCheck": {
+        "minute": 1797167520,
+        "price": "0.0000375838",
+        "low": "0.00002883810910861284",
+        "high": "0.000057096508208785585",
+        "inside": true
       }
     },
     {
@@ -1600,6 +1628,13 @@
           "kind": "trade",
           "ref": "solana_481014965_MbHvra7b3vYfrM2rvZ3uy9HoiHan5GbWFqS4pvS7eQK9tgpM2G5kf7qtPbfvJF9hviHp4daUpFno73ou1np6kvX_67_1797166435"
         }
+      },
+      "priceCheck": {
+        "minute": 1797166380,
+        "price": "57.5504",
+        "low": "57.54942182128468",
+        "high": "57.6938537544486",
+        "inside": true
       }
     },
     {
@@ -1992,6 +2027,13 @@
           "kind": "trade",
           "ref": "solana_481007392_RZgDqc6CGgVMKv8Bdyn8kMi2qqBnS2tCtNLFA3Xs6HBzX7Bn1Skvig1FFFuQtZhvhnPzwMzAZodwR46op6uzqdV_65_1797164804"
         }
+      },
+      "priceCheck": {
+        "minute": 1797164760,
+        "price": "57.3461",
+        "low": "57.29977568890291",
+        "high": "57.34619488820579",
+        "inside": true
       }
     },
     {
@@ -2384,6 +2426,13 @@
           "kind": "trade",
           "ref": "solana_480997802_3HL5qCAGGFkb6yjKC57BuCAbA8KMMsmTuxHxAQ4YTScRUqjKPwgWoHwuLGz93vTULwvk1VnSPNNZjiXoutfED4sU_61_1797162744"
         }
+      },
+      "priceCheck": {
+        "minute": 1797162720,
+        "price": "0.0000103514",
+        "low": "0.000006630947405383324",
+        "high": "0.000010956655516276949",
+        "inside": true
       }
     },
     {
@@ -5832,6 +5881,13 @@
           "kind": "trade",
           "ref": "solana_481048952_39J5fQrrWSeHYjHWYxXLq1PphTFhBiMyVazCDrVJTc74pdBu9jgHGipMjqFE7y2MEtSCbQJMYi4U6QVzdA1HFY6W_811_1797173730"
         }
+      },
+      "priceCheck": {
+        "minute": 1797173700,
+        "price": "57.6693",
+        "low": "57.669166813082434",
+        "high": "57.71456166250089",
+        "inside": true
       }
     },
     {
@@ -6224,6 +6280,13 @@
           "kind": "trade",
           "ref": "solana_481037013_5sfqVPRGJhBjBehfy7KYKca1gvs6Tadk5gnxtaSaWkSuxcNgPqsk58TDgnQDssEaYRwviY8EUkcad5NYXHuv56Dk_610_1797171166"
         }
+      },
+      "priceCheck": {
+        "minute": 1797171120,
+        "price": "48016.8",
+        "low": "47966.23516609393",
+        "high": "48043.54528283486",
+        "inside": true
       }
     },
     {
@@ -6616,6 +6679,13 @@
           "kind": "trade",
           "ref": "solana_481027709_SDTTLusEs9wQ4TByFNMHo3xPvSV8QWMeso3N7a4WYcamt3LyauxRa5xraEJ6hWHVTTg84AfMck7HuRbykZyTMyy_60_1797169168"
         }
+      },
+      "priceCheck": {
+        "minute": 1797169140,
+        "price": "0.998456",
+        "low": "0.9975486733410208",
+        "high": "0.9987523225351588",
+        "inside": true
       }
     },
     {
@@ -7008,6 +7078,13 @@
           "kind": "trade",
           "ref": "solana_481012821_2GLdGotM2ShPrvdYBAoD31H1yxZTecACVPxhPJKycY5LoaNS5KseUCuFcdxvrQVd3YpsD1fP7kHhkDhWrzRfUpAJ_611_1797165973"
         }
+      },
+      "priceCheck": {
+        "minute": 1797165960,
+        "price": "57.5676",
+        "low": "57.56637045810219",
+        "high": "57.60036771600377",
+        "inside": true
       }
     },
     {
@@ -7400,6 +7477,13 @@
           "kind": "trade",
           "ref": "solana_481002896_7GsPAYZnR6MUt68skqXhwWedSZnxTPYEUpz8RYnvG2JMNYbLQ5D2tpJHFJ9P69GD2SWR87aGzeGCBDPPrbzPFVu_66_1797163841"
         }
+      },
+      "priceCheck": {
+        "minute": 1797163800,
+        "price": "1.00166",
+        "low": "0.9998343127487054",
+        "high": "1.0020442815230906",
+        "inside": true
       }
     },
     {

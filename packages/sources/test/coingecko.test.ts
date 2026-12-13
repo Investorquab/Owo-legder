@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { CoinGecko, isoMinute, windows } from "../src/coingecko";
 import { HttpError, redact } from "../src/http";
 import { walletEvents } from "../src/normalize";
-import { candleAt, fillSwapPrices } from "../src/pricing";
+import { candleAt, checkTradePrices, fillSwapPrices } from "../src/pricing";
 import { SolanaRpc, solTransfers } from "../src/rpc";
 import { fixture, recorded, type StandIn, standIn } from "./stand-in";
 
@@ -206,6 +206,39 @@ describe("normalising CoinGecko data into events", () => {
       evidence: "no trades in its deepest pool in the 1,000 minutes before",
     });
     expect(s?.sold.usd?.toString()).toBe("0");
+  });
+
+  it("checks a trade price against its pool's minute candle, inside and outside", async () => {
+    const minute = 1767348000;
+    server = await standIn(() => ({
+      json: { data: { attributes: { ohlcv_list: [[minute, 1, 1.1, 0.9, 1, 100]] } } },
+    }));
+    const cg = new CoinGecko({ apiKey: "k", plan: "pro", baseUrl: server.url, retry: noWait });
+    const swap = (id: string, usd: string) => ({
+      kind: "swap" as const,
+      id,
+      sig: id,
+      wallet: MAIN,
+      time: minute + 20,
+      pool: "PoolX",
+      sold: {
+        mint: BONK,
+        symbol: "BONK",
+        amount: D(10),
+        usd: D(usd),
+        price: { kind: "trade" as const, ref: id },
+      },
+      bought: {
+        mint: SOL_MINT,
+        symbol: "SOL",
+        amount: D(1),
+        usd: D(usd),
+        price: { kind: "trade" as const, ref: id },
+      },
+    });
+    const out = await checkTradePrices(cg, "solana", [swap("in", "10.5"), swap("out", "20")]);
+    const checks = out.map((e) => (e.kind === "swap" ? e.priceCheck?.inside : undefined));
+    expect(checks).toEqual([true, false]);
   });
 
   it("finds the candle for the minute of the event", () => {

@@ -42,6 +42,18 @@ export interface SwapEvent extends EventBase {
   /** Network fee in USD, added to the cost of what was bought. */
   feeUsd?: Decimal;
   pool?: string;
+  /** The trade's price checked against its pool's one-minute candle, when it was checked. */
+  priceCheck?: PriceCheck;
+}
+
+/** A sold token's dollar price per unit, against the low and high of its pool's minute candle. */
+export interface PriceCheck {
+  minute: number;
+  price: string;
+  low: string;
+  high: string;
+  /** Inside the candle, with 1% leeway for rounding between the trade and the candle. */
+  inside: boolean;
 }
 
 export interface TransferEvent extends EventBase {

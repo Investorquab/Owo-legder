@@ -264,6 +264,12 @@ export function Sales({ view, show, base }: { view: ReportView; show: Show; base
     <section className="sales" id="sales" aria-labelledby="sales-title">
       <div className="sales-head">
         <h2 id="sales-title">Sales</h2>
+        {view.checks.total > 0 ? (
+          <p className="checks-line">
+            {view.checks.inside} of {view.checks.total} trade prices checked sit inside their pool's
+            one-minute candle. Open a sale to see its check.
+          </p>
+        ) : null}
         <div className="filters">
           {tab("all", "All")}
           {view.country === "NG" ? tab("found", "Cost from another wallet") : null}
@@ -320,6 +326,11 @@ export function Sales({ view, show, base }: { view: ReportView; show: Show; base
                     <span>
                       <b>Price:</b> {r.priceText}
                     </span>
+                    {r.check ? (
+                      <span className={r.check.inside ? "checked" : "check-off"}>
+                        <b>{r.check.inside ? "Checked:" : "Check failed:"}</b> {r.check.text}
+                      </span>
+                    ) : null}
                     <span>
                       <b>Rate:</b> {r.rateText}
                     </span>

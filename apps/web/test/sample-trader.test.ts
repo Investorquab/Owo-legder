@@ -63,3 +63,12 @@ describe("wallets outside the group", () => {
     expect(v.unpaired).toBe(0);
   });
 });
+
+describe("per-trade price checks", () => {
+  it("carries the snapshot's checks to the rows and counts them", () => {
+    const v = buildReport({ kind: "sample", ...snapshotRead() });
+    expect(v.checks.total).toBeGreaterThan(0);
+    expect(v.rows.filter((r) => r.check).length).toBe(v.checks.total);
+    expect(v.checks.inside).toBeLessThanOrEqual(v.checks.total);
+  });
+});

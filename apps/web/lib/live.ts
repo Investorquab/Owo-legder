@@ -1,7 +1,15 @@
 // Live data for a wallet group. Runs on the server only: the CoinGecko key never reaches the browser.
 import "server-only";
 import type { ChainEvent } from "@owo/core";
-import { CoinGecko, eventsFor, fetchWallet, type RawWallet, SolanaRpc, TooMuchHistory } from "@owo/sources";
+import {
+  CoinGecko,
+  checkTradePrices,
+  eventsFor,
+  fetchWallet,
+  type RawWallet,
+  SolanaRpc,
+  TooMuchHistory,
+} from "@owo/sources";
 import { walletBudget } from "./budget";
 import { historyFromMs } from "./history";
 
@@ -33,6 +41,7 @@ export function liveConfigured(): boolean {
 const HOUR = 3_600_000;
 const cache = new Map<string, { at: number; raw: RawWallet }>();
 const MAX_CACHE = 200;
+const reads = new Map<string, { at: number; read: LiveRead }>();
 
 async function wallet(c: Clients, address: string, fromMs: number, toMs: number): Promise<RawWallet> {
   const hit = cache.get(address);
@@ -77,11 +86,18 @@ export async function liveEvents(addresses: string[], visitor: string | null): P
   }
   const fromMs = historyFromMs();
   const toMs = Date.now();
+  // A group read in the last three hours is served whole: prices, names and checks included.
+  const key = [...addresses].sort().join(",");
+  const hit = reads.get(key);
+  if (hit && Date.now() - hit.at < 3 * HOUR) return hit.read;
   try {
     const raws: RawWallet[] = [];
     for (const a of addresses) raws.push(await wallet(c, a, fromMs, toMs));
-    const events = await eventsFor(c.cg, raws);
-    return { events, partialSol: raws.filter((r) => !r.solComplete).map((r) => r.address) };
+    const events = await checkTradePrices(c.cg, "solana", await eventsFor(c.cg, raws));
+    const read = { events, partialSol: raws.filter((r) => !r.solComplete).map((r) => r.address) };
+    if (reads.size >= MAX_CACHE) reads.delete(reads.keys().next().value as string);
+    reads.set(key, { at: Date.now(), read });
+    return read;
   } catch (e) {
     if (e instanceof TooMuchHistory) throw new LiveUnavailable("too-large");
     const status = (e as { status?: number }).status;

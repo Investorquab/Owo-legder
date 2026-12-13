@@ -1,4 +1,4 @@
-import { D, type Decimal, type Leg, type SwapEvent } from "@owo/core";
+import { type ChainEvent, D, type Decimal, type Leg, type PriceCheck, type SwapEvent } from "@owo/core";
 import type { Candle, CoinGecko } from "./coingecko";
 
 /** The candle whose minute contains `time`, from a newest-first list. */
@@ -92,4 +92,55 @@ export async function noMarketEvidence(
     };
   }
   return null;
+}
+
+/**
+ * Checks up to `max` swaps priced from the trade itself against their pool's one-minute candle:
+ * the sold token's dollar price per unit should sit between the candle's low and high. The
+ * swaps checked are spread evenly over the list. Returns the events with `priceCheck` set.
+ */
+export async function checkTradePrices(
+  cg: CoinGecko,
+  network: string,
+  events: ChainEvent[],
+  max = 12,
+): Promise<ChainEvent[]> {
+  const candidates = events.filter(
+    (e): e is SwapEvent =>
+      e.kind === "swap" &&
+      !!e.pool &&
+      e.sold.price.kind === "trade" &&
+      e.sold.usd !== null &&
+      e.sold.amount.gt(0),
+  );
+  const step = Math.max(1, Math.floor(candidates.length / max));
+  const picked = new Set(candidates.filter((_, i) => i % step === 0).slice(0, max));
+  const checks = new Map<SwapEvent, PriceCheck>();
+  for (const s of picked) {
+    const minute = s.time - (s.time % 60);
+    try {
+      const res = await cg.poolMinuteCandles(network, s.pool as string, {
+        beforeTimestamp: minute + 60,
+        limit: 2,
+        token: s.sold.mint,
+        includeEmpty: false,
+      });
+      const c = res.data.attributes.ohlcv_list.find((x) => x[0] === minute);
+      if (!c) continue;
+      const price = (s.sold.usd as Decimal).div(s.sold.amount);
+      const low = D(c[3]);
+      const high = D(c[2]);
+      const inside = price.gte(low.times(0.99)) && price.lte(high.times(1.01));
+      checks.set(s, {
+        minute,
+        price: price.toSignificantDigits(6).toString(),
+        low: low.toString(),
+        high: high.toString(),
+        inside,
+      });
+    } catch {
+      // A check that cannot be made is not shown; it never blocks the report.
+    }
+  }
+  return events.map((e) => (e.kind === "swap" && checks.has(e) ? { ...e, priceCheck: checks.get(e) } : e));
 }

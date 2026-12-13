@@ -12,6 +12,7 @@ import {
   type NgInputs,
   ng2026,
   type OpeningLot,
+  type PriceCheck,
   type PriceSource,
   type Proof,
   readLedger,
@@ -86,6 +87,8 @@ export interface RowView {
   rateText: string;
   rules: string[];
   sig: string;
+  /** The trade price checked against its pool's minute candle, when it was. */
+  check: { inside: boolean; text: string } | null;
 }
 
 export interface ReportView {
@@ -129,6 +132,8 @@ export interface ReportView {
     unpriced: number;
   };
   rows: RowView[];
+  /** Trade prices checked against their pool's minute candle, and how many sat inside it. */
+  checks: { total: number; inside: number };
   rules: Array<{ id: string; text: string; source: string }>;
   rateSource: string;
   moves: number;
@@ -189,6 +194,25 @@ function walletViews(wallets: GroupWallet[], salesBy: Map<string, number>): Wall
     proof: w.proof,
     sales: salesBy.get(w.address) ?? 0,
   }));
+}
+
+function checksBy(events: ChainEvent[]): Map<string, PriceCheck> {
+  const m = new Map<string, PriceCheck>();
+  for (const e of events) if (e.kind === "swap" && e.priceCheck) m.set(e.id, e.priceCheck);
+  return m;
+}
+
+function checkView(c: PriceCheck | undefined): RowView["check"] {
+  if (!c) return null;
+  return {
+    inside: c.inside,
+    text: `$${c.price} per token; the pool's candle for that minute ran from $${D(c.low).toSignificantDigits(6)} to $${D(c.high).toSignificantDigits(6)}${c.inside ? "" : ", so this price is outside it"}`,
+  };
+}
+
+function checkCount(rows: RowView[]): { total: number; inside: number } {
+  const checked = rows.filter((r) => r.check);
+  return { total: checked.length, inside: checked.filter((r) => r.check?.inside).length };
 }
 
 function outsideView(wallets: GroupWallet[], events: ChainEvent[]): { list: OutsideView[]; total: number } {
@@ -261,6 +285,7 @@ function buildNg(input: BuildInput): ReportView {
         rateText: `${ngnRate(r.rate.rate.toString())} per dollar, CBN rate of ${day(r.rate.date)}`,
         rules: r.rules,
         sig: d.sig,
+        check: checkView(checksBy(input.events).get(d.eventId)),
       };
     })
     .sort(byDateDesc);
@@ -305,6 +330,7 @@ function buildNg(input: BuildInput): ReportView {
       unpriced: ng.counts.unpriced,
     },
     rows,
+    checks: checkCount(rows),
     rules: ng2026.rules.map((r) => ({ id: r.id, text: r.text, source: r.source })),
     rateSource: `${cbnNfem().source}, read ${cbnNfem().retrieved}`,
     moves: reading.moves.length,
@@ -377,6 +403,7 @@ function buildUk(input: BuildInput): ReportView {
         rateText: `$${r.rate.rate.toString()} per pound, HMRC rate for ${monthName(r.rate.date)}`,
         rules: r.rules,
         sig: r.sig,
+        check: checkView(checksBy(input.events).get(r.eventId)),
       };
     })
     .sort(byDateDesc);
@@ -421,6 +448,7 @@ function buildUk(input: BuildInput): ReportView {
       unpriced: uk.counts.unpriced,
     },
     rows,
+    checks: checkCount(rows),
     rules: uk2026.rules.map((r) => ({ id: r.id, text: r.text, source: r.source })),
     rateSource: `${hmrcUsdMonthly().source}, read ${hmrcUsdMonthly().retrieved}`,
     moves: readLedger({ wallets, events, opening: input.opening ?? [] }).moves.length,

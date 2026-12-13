@@ -10,6 +10,7 @@ import { join } from "node:path";
 import type { GroupWallet } from "@owo/core";
 import { CoinGecko } from "../src/coingecko";
 import { eventsFor, fetchWallet, type RawWallet } from "../src/group";
+import { checkTradePrices } from "../src/pricing";
 import { SolanaRpc } from "../src/rpc";
 import { encodeSnapshot } from "../src/snapshot";
 
@@ -44,7 +45,11 @@ for (const w of wallets) {
   );
   console.log(`${w.label}: read in ${Math.round((Date.now() - started) / 1000)}s`);
 }
-const events = await eventsFor(cg, raws);
+const events = await checkTradePrices(cg, "solana", await eventsFor(cg, raws));
+const checked = events.filter((e) => e.kind === "swap" && e.priceCheck);
+console.log(
+  `price checks: ${checked.length}, inside the candle: ${checked.filter((e) => e.kind === "swap" && e.priceCheck?.inside).length}`,
+);
 const out = join(import.meta.dirname, "..", "..", "..", "apps", "web", "lib", "sample-snapshot.json");
 writeFileSync(
   out,
