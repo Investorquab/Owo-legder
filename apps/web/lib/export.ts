@@ -1,5 +1,13 @@
 // The disposal list as CSV: one row per sale, raw numbers, every source named.
-import { cbnNfem, computeNg2026, D, type PriceSource, readLedger } from "@owo/core";
+import {
+  cbnNfem,
+  computeNg2026,
+  computeUk2026,
+  D,
+  hmrcUsdMonthly,
+  type PriceSource,
+  readLedger,
+} from "@owo/core";
 import type { BuildInput } from "./report";
 
 const NOTE =
@@ -48,7 +56,71 @@ export const CSV_HEADER = [
   "rules",
 ];
 
+const UK_NOTE =
+  "Owo Ledger estimate under the HMRC Cryptoassets Manual (same day, 30 day and pool rules) for 6 Apr 2026 to 5 Apr 2027. Not tax advice. Data by CoinGecko API; pound rates from HMRC's monthly exchange rates.";
+
+export const UK_CSV_HEADER = [
+  "date_uk",
+  "time_utc",
+  "wallet",
+  "wallet_address",
+  "token",
+  "mint",
+  "quantity",
+  "proceeds_usd",
+  "usd_per_gbp",
+  "rate_month",
+  "proceeds_gbp",
+  "cost_gbp",
+  "cost_status",
+  "unknown_cost_quantity",
+  "gain_gbp",
+  "matched_with",
+  "price_source",
+  "transaction",
+  "rules",
+];
+
+function ukCsv(input: BuildInput): string {
+  const labels = new Map(input.wallets.map((w) => [w.address, w.label]));
+  const uk = computeUk2026(
+    { wallets: input.wallets, events: input.events, opening: input.opening ?? [] },
+    hmrcUsdMonthly(),
+  );
+  const lines = [cell(UK_NOTE), UK_CSV_HEADER.join(",")];
+  for (const r of [...uk.rows].sort((a, b) => a.disposal.trade.time - b.disposal.trade.time)) {
+    const d = r.disposal;
+    lines.push(
+      [
+        r.date,
+        new Date(d.trade.time * 1000).toISOString(),
+        labels.get(d.trade.wallet) ?? "",
+        d.trade.wallet,
+        d.trade.symbol,
+        d.trade.mint,
+        d.trade.qty.toFixed(),
+        r.proceedsUsd?.toDecimalPlaces(6).toFixed() ?? null,
+        r.rate.rate.toFixed(),
+        r.rate.date.slice(0, 7),
+        d.trade.gbp?.toDecimalPlaces(6).toFixed() ?? null,
+        d.costGbp.toDecimalPlaces(6).toFixed(),
+        r.costStatus,
+        d.unknownQty.toFixed(),
+        d.gainGbp?.toDecimalPlaces(6).toFixed() ?? null,
+        [...new Set(d.parts.map((p) => p.rule))].join(" "),
+        source(r.price),
+        r.sig,
+        r.rules.join(" "),
+      ]
+        .map(cell)
+        .join(","),
+    );
+  }
+  return `${lines.join("\r\n")}\r\n`;
+}
+
 export function disposalCsv(input: BuildInput): string {
+  if (input.country === "GB") return ukCsv(input);
   const labels = new Map(input.wallets.map((w) => [w.address, w.label]));
   const reading = readLedger({ wallets: input.wallets, events: input.events, opening: input.opening ?? [] });
   const ng = computeNg2026(

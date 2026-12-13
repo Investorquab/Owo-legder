@@ -44,13 +44,13 @@ export function Footer() {
   return (
     <footer className="foot">
       <div className="wrap">
-        <span>An estimate under NRS Information Circular 2026/21, not tax advice.</span>
+        <span>An estimate under the Nigeria and UK rules named on the method page, not tax advice.</span>
         <span>
           Data by{" "}
           <a href="https://www.coingecko.com/en/api" rel="noopener">
             CoinGecko API
           </a>
-          . Naira rates from the Central Bank of Nigeria.
+          . Naira rates from the Central Bank of Nigeria, pound rates from HMRC.
         </span>
       </div>
     </footer>

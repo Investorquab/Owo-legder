@@ -1,7 +1,7 @@
 // A fingerprint of a report: the wallets, every sale and the totals, in a fixed order.
 // The main wallet signs it; anyone with the link can recompute it and check the signature.
 import { createHash } from "node:crypto";
-import { cbnNfem, computeNg2026, D, readLedger } from "@owo/core";
+import { cbnNfem, computeNg2026, computeUk2026, D, hmrcUsdMonthly, readLedger } from "@owo/core";
 import bs58 from "bs58";
 import nacl from "tweetnacl";
 import { isAddress } from "./ownership";
@@ -9,6 +9,7 @@ import type { BuildInput } from "./report";
 import { reportMessageText } from "./report-message";
 
 export function reportHash(input: BuildInput): string {
+  if (input.country === "GB") return digest(ukCanonical(input));
   const reading = readLedger({ wallets: input.wallets, events: input.events, opening: input.opening ?? [] });
   const ng = computeNg2026(
     reading,
@@ -38,7 +39,41 @@ export function reportHash(input: BuildInput): string {
       cryptoTaxNgn: ng.totals.cryptoTaxNgn.toFixed(),
     },
   };
+  return digest(canonical);
+}
+
+function digest(canonical: unknown): string {
   return createHash("sha256").update(JSON.stringify(canonical)).digest("hex");
+}
+
+function ukCanonical(input: BuildInput) {
+  const uk = computeUk2026(
+    { wallets: input.wallets, events: input.events, opening: input.opening ?? [] },
+    hmrcUsdMonthly(),
+  );
+  return {
+    v: 1,
+    pack: uk.pack,
+    wallets: input.wallets.map((w) => [w.address, w.proof]),
+    rows: [...uk.rows]
+      .sort((a, b) => a.disposal.trade.time - b.disposal.trade.time || (a.eventId < b.eventId ? -1 : 1))
+      .map((r) => [
+        r.sig,
+        r.disposal.trade.wallet,
+        r.disposal.trade.mint,
+        r.disposal.trade.qty.toFixed(),
+        r.proceedsUsd?.toFixed() ?? null,
+        r.disposal.costGbp.toFixed(),
+        r.costStatus,
+        r.rate.date,
+        r.rate.rate.toFixed(),
+      ]),
+    totals: {
+      netGbp: uk.totals.netGbp.toFixed(),
+      chargeableGbp: uk.totals.chargeableGbp.toFixed(),
+      taxGbp: uk.totals.taxGbp.toFixed(),
+    },
+  };
 }
 
 export function verifyReport(main: string, hash: string, signature: string): boolean {

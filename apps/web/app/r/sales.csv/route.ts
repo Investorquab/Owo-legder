@@ -1,5 +1,6 @@
 import { disposalCsv } from "../../../lib/export";
 import { loadInput } from "../../../lib/load";
+import { countryFrom } from "../../../lib/report";
 
 export async function GET(request: Request): Promise<Response> {
   const params = Object.fromEntries(new URL(request.url).searchParams);
@@ -11,8 +12,11 @@ export async function GET(request: Request): Promise<Response> {
       headers: { "content-type": "text/plain" },
     });
   }
-  const name = loaded.input.kind === "example" ? "owo-ledger-example-2026.csv" : "owo-ledger-sales-2026.csv";
-  return new Response(disposalCsv(loaded.input), {
+  const country = countryFrom(params.c);
+  const year = country === "GB" ? "uk-2026-27" : "2026";
+  const name =
+    loaded.input.kind === "example" ? `owo-ledger-example-${year}.csv` : `owo-ledger-sales-${year}.csv`;
+  return new Response(disposalCsv({ ...loaded.input, country }), {
     headers: {
       "content-type": "text/csv; charset=utf-8",
       "content-disposition": `attachment; filename="${name}"`,

@@ -7,7 +7,7 @@ import { SignReport } from "../../components/sign-report";
 import { decodeGroup, type LinkGroup } from "../../lib/group-url";
 import { loadInput } from "../../lib/load";
 import { isAddress } from "../../lib/ownership";
-import { buildReport } from "../../lib/report";
+import { buildReport, countryFrom } from "../../lib/report";
 import { checkSignature, type SignatureState } from "../../lib/report-check";
 import { exampleTrader } from "../../lib/sample";
 
@@ -80,10 +80,13 @@ export default async function ReportPage({ searchParams }: { searchParams: Param
   const g = typeof p.g === "string" ? p.g : undefined;
   const adding = typeof p.add === "string";
   const preset = typeof p.add === "string" && isAddress(p.add) ? p.add : undefined;
+  const country = countryFrom(p.c);
+  const withCountry = (root: string) => (c: "ng" | "uk") => (c === "uk" ? `${root}&c=uk` : root);
 
   if (p.sample === "1") {
-    const view = buildReport({ kind: "example", ...exampleTrader() });
-    const base = "/r?sample=1";
+    const view = buildReport({ kind: "example", ...exampleTrader(), country });
+    const countryHref = withCountry("/r?sample=1");
+    const base = countryHref(country === "GB" ? "uk" : "ng");
     return (
       <Page>
         <p className="notice">
@@ -93,7 +96,7 @@ export default async function ReportPage({ searchParams }: { searchParams: Param
         <div className="report">
           <WalletGroup view={view} />
           <div>
-            <Summary view={view} base={base} />
+            <Summary view={view} base={base} countryHref={countryHref} />
             <Sales view={view} show={show} base={base} />
           </div>
         </div>
@@ -130,7 +133,9 @@ export default async function ReportPage({ searchParams }: { searchParams: Param
     );
   }
 
-  const base = `/r?g=${g}`;
+  const root = `/r?g=${g}`;
+  const countryHref = withCountry(root);
+  const base = countryHref(country === "GB" ? "uk" : "ng");
   const loaded = await loadInput(p);
   if (!loaded.ok) {
     const e =
@@ -152,36 +157,36 @@ export default async function ReportPage({ searchParams }: { searchParams: Param
       </Page>
     );
   }
-  const view = buildReport(loaded.input);
-  const signature = checkSignature(loaded.input, p.rh, p.rs);
+  const view = buildReport({ ...loaded.input, country });
+  const signature = checkSignature({ ...loaded.input, country }, p.rh, p.rs);
   const main = view.wallets[0];
   const signedLink =
     typeof p.rh === "string" && typeof p.rs === "string" ? `${base}&rh=${p.rh}&rs=${p.rs}` : base;
   const verifyHref = `/verify?link=${encodeURIComponent(signedLink)}`;
 
-  const signHref = (address: string) => `${base}&add=${address}`;
+  const signHref = (address: string) => `${root}&add=${address}`;
   return (
     <Page>
       <div className="report">
         <div>
           <WalletGroup view={view} signHref={signHref} />
           <p style={{ margin: "12px 0 0" }}>
-            <Link className="btn ghost small" href={`${base}&add=`}>
+            <Link className="btn ghost small" href={`${root}&add=`}>
               Add a wallet
             </Link>
           </p>
         </div>
         <div>
           {view.found.sales === 0 ? (
-            <State title="No sales in 2026 yet">
+            <State title="No sales in this tax year yet">
               <p>
-                Owo Ledger read these wallets and found no swaps out of a token in 2026. Add the wallet you
-                trade from, or check the address.
+                Owo Ledger read these wallets and found no swaps out of a token in this tax year. Add the
+                wallet you trade from, or check the address.
               </p>
             </State>
           ) : (
             <>
-              <Summary view={view} base={base} />
+              <Summary view={view} base={base} countryHref={countryHref} />
               <SignatureLine
                 signature={signature}
                 base={base}

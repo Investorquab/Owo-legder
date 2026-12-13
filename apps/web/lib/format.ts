@@ -21,6 +21,13 @@ export function usd(v: Decimal | string | null): string {
   return `${d.lt(0) ? "-" : ""}$${fixed(d, 2)}`;
 }
 
+/** £1,234.56, with a minus sign in front for losses. */
+export function gbp(v: Decimal | string | null): string {
+  if (v === null) return "Not priced";
+  const d = D(v);
+  return `${d.lt(0) ? "-" : ""}£${fixed(d, 2)}`;
+}
+
 /** ₦1,234,567 in whole naira. */
 export function ngn(v: Decimal | string | null): string {
   if (v === null) return "Not priced";

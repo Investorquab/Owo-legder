@@ -77,8 +77,9 @@ export default function Landing() {
         <section className="section">
           <h2>Limits</h2>
           <p>
-            This is an estimate, not tax advice. It covers Solana wallets and the Nigeria 2026 rules. A UK
-            pack for 2026-27 is being built.
+            This is an estimate, not tax advice. It covers Solana wallets, the Nigeria 2026 rules and the UK
+            rules for 2026 to 2027. UK crypto income is listed but not taxed, and the UK estimate assumes your
+            whole basic rate band is free.
           </p>
         </section>
       </main>

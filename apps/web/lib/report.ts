@@ -3,20 +3,31 @@ import {
   type ChainEvent,
   cbnNfem,
   computeNg2026,
+  computeUk2026,
   D,
   foundCost,
   type GroupWallet,
+  hmrcUsdMonthly,
   localDate,
   ng2026,
   type OpeningLot,
   type PriceSource,
   type Proof,
   readLedger,
+  sum,
+  type UkReport,
+  uk2026,
 } from "@owo/core";
 import { suggestWallets } from "@owo/sources";
-import { day, ngn, ngnRate, qty, short, usd } from "./format";
+import { day, gbp, ngn, ngnRate, qty, short, usd } from "./format";
 
 export type DataKind = "example" | "live";
+export type Country = "NG" | "GB";
+
+/** Reads the country from a report link's c parameter. Nigeria unless it says uk. */
+export function countryFrom(c: unknown): Country {
+  return c === "uk" ? "GB" : "NG";
+}
 
 export interface WalletView {
   address: string;
@@ -48,8 +59,10 @@ export interface RowView {
   qty: string;
   proceeds: string;
   cost: string;
-  gainUsd: string;
-  gainNgn: string;
+  /** Gain in the currency the rules work in: dollars for Nigeria, pounds for the UK. */
+  gain: string;
+  /** Last column: the gain in naira for Nigeria, the matching rule for the UK. */
+  home: string;
   loss: boolean;
   costStatus: "known" | "partial" | "unknown";
   /** Label of the other group wallet where the cost was paid, when it was. */
@@ -62,9 +75,11 @@ export interface RowView {
 
 export interface ReportView {
   kind: DataKind;
-  country: "NG";
+  country: Country;
+  place: string;
   packName: string;
   period: string;
+  columns: { gain: string; home: string; homeShort: string };
   wallets: WalletView[];
   suggestions: SuggestionView[];
   found: {
@@ -74,10 +89,13 @@ export interface ReportView {
     sales: number;
     gainBefore: string;
     gainAfter: string;
+    gainLabel: string;
+    gainNote: string;
     steps: StepView[];
   };
   tax: {
     cryptoTax: string;
+    note: string;
     chargeable: string;
     net: string;
     carried: string;
@@ -110,9 +128,33 @@ export interface BuildInput {
   events: ChainEvent[];
   opening?: OpeningLot[];
   otherIncomeNgn?: string;
+  country?: Country;
 }
 
 export function buildReport(input: BuildInput): ReportView {
+  return input.country === "GB" ? buildUk(input) : buildNg(input);
+}
+
+function walletViews(wallets: GroupWallet[], salesBy: Map<string, number>): WalletView[] {
+  return wallets.map((w) => ({
+    address: w.address,
+    short: short(w.address),
+    label: w.label,
+    proof: w.proof,
+    sales: salesBy.get(w.address) ?? 0,
+  }));
+}
+
+function suggestionViews(wallets: GroupWallet[], events: ChainEvent[]): SuggestionView[] {
+  return suggestWallets(
+    wallets.filter((w) => w.proof !== "unproven"),
+    events,
+  ).map((s) => ({ address: s.address, short: short(s.address), count: s.count }));
+}
+
+const byDateDesc = (a: RowView, b: RowView) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0);
+
+function buildNg(input: BuildInput): ReportView {
   const { wallets, events } = input;
   const opening = input.opening ?? [];
   const labels = new Map(wallets.map((w) => [w.address, w.label]));
@@ -145,8 +187,8 @@ export function buildReport(input: BuildInput): ReportView {
         qty: qty(d.qty),
         proceeds: usd(d.proceedsUsd),
         cost: d.costStatus === "unknown" ? "Unknown" : usd(d.costUsd),
-        gainUsd: usd(d.gainUsd),
-        gainNgn: ngn(r.gainNgn),
+        gain: usd(d.gainUsd),
+        home: ngn(r.gainNgn),
         loss: d.gainUsd?.lt(0) ?? false,
         costStatus: d.costStatus,
         costFrom: other?.wallet ? (labels.get(other.wallet) ?? short(other.wallet)) : null,
@@ -156,24 +198,17 @@ export function buildReport(input: BuildInput): ReportView {
         sig: d.sig,
       };
     })
-    .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+    .sort(byDateDesc);
 
   return {
     kind: input.kind,
     country: "NG",
+    place: "Nigeria",
     packName: ng2026.name,
     period: "1 Jan to 31 Dec 2026",
-    wallets: wallets.map((w) => ({
-      address: w.address,
-      short: short(w.address),
-      label: w.label,
-      proof: w.proof,
-      sales: salesBy.get(w.address) ?? 0,
-    })),
-    suggestions: suggestWallets(
-      wallets.filter((w) => w.proof !== "unproven"),
-      events,
-    ).map((s) => ({ address: s.address, short: short(s.address), count: s.count })),
+    columns: { gain: "Gain", home: "Gain in naira", homeShort: "Naira" },
+    wallets: walletViews(wallets, salesBy),
+    suggestions: suggestionViews(wallets, events),
     found: {
       before: fc.singleWallet.unknownCostSales,
       after: fc.group.unknownCostSales,
@@ -181,6 +216,8 @@ export function buildReport(input: BuildInput): ReportView {
       sales: fc.group.sales,
       gainBefore: usd(fc.singleWallet.gainUsd),
       gainAfter: usd(fc.group.gainUsd),
+      gainLabel: "Gain in dollars",
+      gainNote: `Across ${fc.group.sales} ${fc.group.sales === 1 ? "sale" : "sales"}, first in first out over all your wallets.`,
       steps: fc.steps.map((s) => ({
         label: s.wallet.label,
         found: s.found,
@@ -189,6 +226,7 @@ export function buildReport(input: BuildInput): ReportView {
     },
     tax: {
       cryptoTax: ngn(ng.totals.cryptoTaxNgn),
+      note: `On ${ngn(ng.totals.chargeableGainsNgn)} of net gains at the CBN rate of each sale day, with other income of ${ngn(ng.totals.otherIncomeNgn)}.`,
       chargeable: ngn(ng.totals.chargeableGainsNgn),
       net: ngn(ng.totals.netNgn),
       carried: ngn(ng.totals.lossesCarriedForwardNgn),
@@ -201,4 +239,107 @@ export function buildReport(input: BuildInput): ReportView {
     rateSource: `${cbnNfem().source}, read ${cbnNfem().retrieved}`,
     moves: reading.moves.length,
   };
+}
+
+const MATCH_TEXT = {
+  "same-day": "Same day",
+  "thirty-day": "Next 30 days",
+  pool: "Pool",
+  "no-holding": "Not held",
+};
+
+function ukReport(input: BuildInput, wallets: GroupWallet[]): UkReport {
+  return computeUk2026({ wallets, events: input.events, opening: input.opening ?? [] }, hmrcUsdMonthly());
+}
+
+const unknownCount = (r: UkReport) => r.rows.filter((x) => x.costStatus !== "known").length;
+
+function buildUk(input: BuildInput): ReportView {
+  const { wallets, events } = input;
+  const labels = new Map(wallets.map((w) => [w.address, w.label]));
+  const proven = wallets.filter((w) => w.proof !== "unproven");
+  const uk = ukReport(input, wallets);
+  // Each proven wallet read alone, the way a single-wallet tool reads it.
+  const singles = proven.map((w) => ukReport(input, [{ ...w, proof: "signed" }]));
+  const before = singles.reduce((n, r) => n + unknownCount(r), 0);
+  const after = unknownCount(uk);
+  const netBefore = sum(singles.map((r) => r.totals.netGbp));
+
+  const salesBy = new Map<string, number>();
+  for (const r of uk.rows)
+    salesBy.set(r.disposal.trade.wallet, (salesBy.get(r.disposal.trade.wallet) ?? 0) + 1);
+
+  const rows: RowView[] = uk.rows
+    .map((r) => {
+      const d = r.disposal;
+      const rules = [...new Set(d.parts.map((p) => MATCH_TEXT[p.rule]))];
+      return {
+        id: r.eventId,
+        date: r.date,
+        dateText: day(r.date),
+        wallet: labels.get(d.trade.wallet) ?? short(d.trade.wallet),
+        symbol: d.trade.symbol,
+        qty: qty(d.trade.qty),
+        proceeds: gbp(d.trade.gbp),
+        cost: r.costStatus === "unknown" ? "Unknown" : gbp(d.costGbp),
+        gain: gbp(d.gainGbp),
+        home: rules.join(", "),
+        loss: d.gainGbp?.lt(0) ?? false,
+        costStatus: r.costStatus,
+        costFrom: null,
+        priceText: `${priceText(r.price)}, ${usd(r.proceedsUsd)}`,
+        rateText: `$${r.rate.rate.toString()} per pound, HMRC rate for ${monthName(r.rate.date)}`,
+        rules: r.rules,
+        sig: r.sig,
+      };
+    })
+    .sort(byDateDesc);
+
+  const t = uk.totals;
+  const band = t.at24Gbp.gt(0) ? ` (${gbp(t.at18Gbp)} at 18%, ${gbp(t.at24Gbp)} at 24%)` : " at 18%";
+  return {
+    kind: input.kind,
+    country: "GB",
+    place: "United Kingdom",
+    packName: uk2026.name,
+    period: "6 Apr 2026 to 5 Apr 2027",
+    columns: { gain: "Gain", home: "Matched with", homeShort: "Matched" },
+    wallets: walletViews(wallets, salesBy),
+    suggestions: suggestionViews(wallets, events),
+    found: {
+      before,
+      after,
+      found: Math.max(0, before - after),
+      sales: uk.rows.length,
+      gainBefore: gbp(netBefore),
+      gainAfter: gbp(t.netGbp),
+      gainLabel: "Net gain in pounds",
+      gainNote: `Across ${uk.rows.length} ${uk.rows.length === 1 ? "sale" : "sales"}, same day, 30 day and pool rules over all your wallets.`,
+      steps: [],
+    },
+    tax: {
+      cryptoTax: gbp(t.taxGbp),
+      note: t.chargeableGbp.gt(0)
+        ? `On ${gbp(t.chargeableGbp)} of gains above the £3,000 allowance${band}, with no other income entered.`
+        : `Net gains of ${gbp(t.netGbp)} are inside the £3,000 allowance.`,
+      chargeable: gbp(t.chargeableGbp),
+      net: gbp(t.netGbp),
+      carried: gbp(t.lossesCarriedForwardGbp),
+      otherIncome: gbp(t.taxableIncomeGbp),
+      gainUsd: gbp(t.netGbp),
+      unpriced: uk.counts.unpriced,
+    },
+    rows,
+    rules: uk2026.rules.map((r) => ({ id: r.id, text: r.text, source: r.source })),
+    rateSource: `${hmrcUsdMonthly().source}, read ${hmrcUsdMonthly().retrieved}`,
+    moves: readLedger({ wallets, events, opening: input.opening ?? [] }).moves.length,
+  };
+}
+
+function monthName(date: string): string {
+  return new Date(`${date}T00:00:00Z`).toLocaleDateString("en-GB", {
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  });
 }

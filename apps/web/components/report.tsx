@@ -67,7 +67,15 @@ function plural(n: number, one: string, many: string) {
   return `${n} ${n === 1 ? one : many}`;
 }
 
-export function Summary({ view, base }: { view: ReportView; base: string }) {
+export function Summary({
+  view,
+  base,
+  countryHref,
+}: {
+  view: ReportView;
+  base: string;
+  countryHref?: (c: "ng" | "uk") => string;
+}) {
   const f = view.found;
   const t = view.tax;
   const proven = view.wallets.filter((w) => w.proof !== "unproven").map((w) => w.label);
@@ -75,9 +83,19 @@ export function Summary({ view, base }: { view: ReportView; base: string }) {
   return (
     <>
       <p className="where">
-        Nigeria · {view.period}
+        {view.place} · {view.period}
         {view.kind === "example" ? " · example data" : ""}
       </p>
+      {countryHref ? (
+        <nav className="country" aria-label="Tax rules">
+          <Link href={countryHref("ng")} aria-current={view.country === "NG" ? "true" : undefined}>
+            Nigeria 2026
+          </Link>
+          <Link href={countryHref("uk")} aria-current={view.country === "GB" ? "true" : undefined}>
+            UK 2026 to 2027
+          </Link>
+        </nav>
+      ) : null}
       <h1 className="headline">
         {f.found > 0 ? (
           <>
@@ -102,22 +120,17 @@ export function Summary({ view, base }: { view: ReportView; base: string }) {
           <p className="note">Counted at zero cost until you add the wallet that bought them.</p>
         </Link>
         <Link className="card stat" href={`${base}&show=all#sales`}>
-          <p className="k">Gain in dollars</p>
+          <p className="k">{f.gainLabel}</p>
           <p className="v num">
             {f.gainBefore !== f.gainAfter ? <span className="was">{f.gainBefore}</span> : null}
             {f.gainAfter}
           </p>
-          <p className="note">
-            Across {plural(f.sales, "sale", "sales")}, first in first out over all your wallets.
-          </p>
+          <p className="note">{f.gainNote}</p>
         </Link>
         <Link className="card stat dark" href="/method">
           <p className="k">Tax estimate</p>
           <p className="v num">{t.cryptoTax}</p>
-          <p className="note">
-            On {t.chargeable} of net gains at the CBN rate of each sale day, with other income of{" "}
-            {t.otherIncome}.
-          </p>
+          <p className="note">{t.note}</p>
         </Link>
       </div>
     </>
@@ -132,6 +145,12 @@ const RULE_NAMES: Record<string, string> = {
   "pair-price": "Pair price",
   nil: "Nil value",
   airdrop: "Airdrop income",
+  "uk-swap": "Swap is a disposal",
+  "uk-pool": "One pool per token",
+  "same-day": "Same day",
+  "thirty-day": "30 day rule",
+  pool: "Pool average",
+  "gbp-rate": "HMRC rate",
 };
 
 export type Show = "all" | "found" | "unknown";
@@ -168,7 +187,7 @@ export function Sales({ view, show, base }: { view: ReportView; show: Show; base
         <h2 id="sales-title">Sales</h2>
         <div className="filters">
           {tab("all", "All")}
-          {tab("found", "Cost from another wallet")}
+          {view.country === "NG" ? tab("found", "Cost from another wallet") : null}
           {tab("unknown", "Unknown cost")}
           <a href={base.replace("/r?", "/r/sales.csv?")} download>
             Download CSV
@@ -183,7 +202,7 @@ export function Sales({ view, show, base }: { view: ReportView; show: Show; base
           <span className="r">Proceeds</span>
           <span className="r">Cost</span>
           <span className="r">Gain</span>
-          <span className="r">Gain in naira</span>
+          <span className="r">{view.columns.home}</span>
         </div>
         {rows.length === 0 ? (
           <p className="more">No sales in this view.</p>
@@ -208,11 +227,13 @@ export function Sales({ view, show, base }: { view: ReportView; show: Show; base
                     </span>
                     <span className={`r num${r.loss ? " loss" : ""}`}>
                       <span className="lbl">Gain</span>
-                      {r.gainUsd}
+                      {r.gain}
                     </span>
-                    <span className={`r num${r.loss ? " loss" : ""}`}>
-                      <span className="lbl">Naira</span>
-                      {r.gainNgn}
+                    <span
+                      className={`r${view.country === "NG" ? " num" : ""}${r.loss && view.country === "NG" ? " loss" : ""}`}
+                    >
+                      <span className="lbl">{view.columns.homeShort}</span>
+                      {r.home}
                     </span>
                   </summary>
                   <div className="more">

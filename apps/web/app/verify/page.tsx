@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Footer, Header } from "../../components/chrome";
 import { loadInput } from "../../lib/load";
+import { countryFrom } from "../../lib/report";
 import { checkSignature } from "../../lib/report-check";
 
 export const metadata = { title: "Verify a report · Owo Ledger" };
@@ -13,7 +14,7 @@ function paramsOf(link: string): Record<string, string> | null {
   if (q < 0) return null;
   const sp = new URLSearchParams(link.slice(q + 1).split("#")[0]);
   const out: Record<string, string> = {};
-  for (const k of ["g", "sample", "rh", "rs"]) {
+  for (const k of ["g", "sample", "rh", "rs", "c"]) {
     const v = sp.get(k);
     if (v !== null) out[k] = v;
   }
@@ -41,7 +42,7 @@ export default async function Verify({ searchParams }: { searchParams: Params })
         text: "The wallet history did not load, so nothing was checked. Try again in a minute.",
       };
     } else {
-      const s = checkSignature(loaded.input, params.rh, params.rs);
+      const s = checkSignature({ ...loaded.input, country: countryFrom(params.c) }, params.rh, params.rs);
       const main = loaded.input.wallets[0];
       const who = main ? `${main.label} (${main.address})` : "the main wallet";
       result =
