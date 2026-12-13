@@ -27,8 +27,6 @@ export function snapshotRead(): SampleRead {
 }
 
 const KEEP_MS = 3 * 3_600_000;
-/** How long a visitor waits for a live read before the snapshot is shown instead. */
-const WAIT_MS = 8_000;
 let live: { at: number; read: SampleRead } | null = null;
 let pending: Promise<SampleRead> | null = null;
 
@@ -47,19 +45,25 @@ function refresh(): Promise<SampleRead> {
       live = { at: Date.now(), read };
       return read;
     })
+    .catch((e: unknown) => {
+      // The reason only ("limit", "failed", "too-large"); never a URL, which could carry a key.
+      console.error(
+        `sample trader: live read failed (${e instanceof Error ? e.message.slice(0, 40) : "unknown"})`,
+      );
+      throw e;
+    })
     .finally(() => {
       pending = null;
     });
   return pending;
 }
 
+/**
+ * The live read when one is ready; otherwise the snapshot at once, while a live read starts in
+ * the background for the next visitor. A judge never waits on CoinGecko.
+ */
 export async function sampleRead(): Promise<SampleRead> {
   if (live && Date.now() - live.at < KEEP_MS) return live.read;
-  if (!liveConfigured()) return snapshotRead();
-  const wait = new Promise<null>((r) => setTimeout(() => r(null), WAIT_MS));
-  try {
-    return (await Promise.race([refresh(), wait])) ?? snapshotRead();
-  } catch {
-    return snapshotRead();
-  }
+  if (liveConfigured()) refresh().catch(() => undefined);
+  return snapshotRead();
 }

@@ -85,6 +85,8 @@ export async function liveEvents(addresses: string[], visitor: string | null): P
   } catch (e) {
     if (e instanceof TooMuchHistory) throw new LiveUnavailable("too-large");
     const status = (e as { status?: number }).status;
+    // Type and status only, never the message: an error can carry a request URL.
+    console.error(`live read failed: ${e instanceof Error ? e.name : typeof e} ${status ?? ""}`.trim());
     throw new LiveUnavailable(status === 429 ? "limit" : "failed");
   }
 }
