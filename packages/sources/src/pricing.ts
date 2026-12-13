@@ -25,7 +25,21 @@ export async function priceFromCandle(
   return { ...leg, usd: leg.amount.times(unit), price: { kind: "candle", pool, minute: c[0] } };
 }
 
-/** Prices every swap leg that has no trade price. Returns the swaps with legs filled where a candle exists. */
+/**
+ * A leg still without a price after its candle: if the token had no active market at the time,
+ * it is valued at nil (NRS 9.6(6)) with the evidence on the row; otherwise it stays unpriced.
+ */
+async function nilIfNoMarket(cg: CoinGecko, network: string, leg: Leg, time: number): Promise<Leg> {
+  if (leg.usd !== null) return leg;
+  const found = await noMarketEvidence(cg, network, leg.mint, time);
+  if (!found) return leg;
+  return { ...leg, usd: D(0), price: { kind: "nil", ...found } };
+}
+
+/**
+ * Prices every swap leg that has no trade price: from the pool's minute candle, else nil with
+ * evidence when the token had no market. Legs with a market but no candle stay unpriced.
+ */
 export async function fillSwapPrices(
   cg: CoinGecko,
   network: string,
@@ -40,7 +54,11 @@ export async function fillSwapPrices(
     const sold = s.sold.usd === null ? await priceFromCandle(cg, network, s.pool, s.sold, s.time) : s.sold;
     const bought =
       s.bought.usd === null ? await priceFromCandle(cg, network, s.pool, s.bought, s.time) : s.bought;
-    out.push({ ...s, sold, bought });
+    out.push({
+      ...s,
+      sold: await nilIfNoMarket(cg, network, sold, s.time),
+      bought: await nilIfNoMarket(cg, network, bought, s.time),
+    });
   }
   return out;
 }

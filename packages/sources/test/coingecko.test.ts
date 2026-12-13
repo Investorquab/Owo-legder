@@ -152,6 +152,33 @@ describe("normalising CoinGecko data into events", () => {
     expect(server.hits[0]?.query.get("before_timestamp")).toBe("1767348000");
   });
 
+  it("values a leg at nil with its evidence when the token had no market", async () => {
+    const emptyCandles = { data: { attributes: { ohlcv_list: [] } } };
+    server = await standIn((url) =>
+      url.pathname.endsWith("/pools") && url.pathname.includes("/tokens/")
+        ? {
+            json: {
+              data: [{ id: "p", attributes: { address: "DeadPool1111111111111111111111111111111111" } }],
+            },
+          }
+        : { json: url.pathname.includes("/ohlcv/minute") ? emptyCandles : {} },
+    );
+    const cg = new CoinGecko({ apiKey: "k", plan: "pro", baseUrl: server.url, retry: noWait });
+    const trades = (fixture("trades-page2.json") as { data: never[] }).data;
+    const events = walletEvents(MAIN, trades, [], [], new Map());
+    const [s] = await fillSwapPrices(
+      cg,
+      "solana",
+      events.filter((e) => e.kind === "swap"),
+    );
+    expect(s?.sold.price).toEqual({
+      kind: "nil",
+      pool: "DeadPool1111111111111111111111111111111111",
+      evidence: "no trades in its deepest pool in the 1,000 minutes before",
+    });
+    expect(s?.sold.usd?.toString()).toBe("0");
+  });
+
   it("finds the candle for the minute of the event", () => {
     const list = (fixture("ohlcv.json") as { data: { attributes: { ohlcv_list: never[] } } }).data.attributes
       .ohlcv_list;
