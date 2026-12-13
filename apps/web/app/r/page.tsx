@@ -2,10 +2,14 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { AddWallet } from "../../components/add-wallet";
 import { Footer, Header } from "../../components/chrome";
+import { MemoLine } from "../../components/memo-line";
 import { Sales, type Show, Summary, WalletGroup } from "../../components/report";
 import { SignReport } from "../../components/sign-report";
+import { WriteMemo } from "../../components/write-memo";
 import { decodeGroup, type LinkGroup } from "../../lib/group-url";
 import { loadInput } from "../../lib/load";
+import { isTxSignature } from "../../lib/memo";
+import { checkMemo } from "../../lib/memo-check";
 import { isAddress } from "../../lib/ownership";
 import { buildReport, countryFrom } from "../../lib/report";
 import { checkSignature, type SignatureState } from "../../lib/report-check";
@@ -162,7 +166,12 @@ export default async function ReportPage({ searchParams }: { searchParams: Param
   const main = view.wallets[0];
   const signedLink =
     typeof p.rh === "string" && typeof p.rs === "string" ? `${base}&rh=${p.rh}&rs=${p.rs}` : base;
-  const verifyHref = `/verify?link=${encodeURIComponent(signedLink)}`;
+  const memo =
+    signature.state === "match" || signature.state === "changed"
+      ? await checkMemo(p.rm, main?.address ?? "", signature.hash)
+      : ({ state: "none" } as const);
+  const fullLink = isTxSignature(p.rm) ? `${signedLink}&rm=${p.rm}` : signedLink;
+  const verifyHref = `/verify?link=${encodeURIComponent(fullLink)}`;
 
   const signHref = (address: string) => `${root}&add=${address}`;
   return (
@@ -194,6 +203,15 @@ export default async function ReportPage({ searchParams }: { searchParams: Param
                 mainLabel={main?.label ?? "Main"}
                 verifyHref={verifyHref}
               />
+              <MemoLine memo={memo} mainLabel={main?.label ?? "Main"} />
+              {signature.state === "match" && memo.state === "none" ? (
+                <WriteMemo
+                  main={main?.address ?? ""}
+                  mainLabel={main?.label ?? "Main"}
+                  hash={signature.hash}
+                  signedLink={signedLink}
+                />
+              ) : null}
               <Sales view={view} show={show} base={base} />
             </>
           )}

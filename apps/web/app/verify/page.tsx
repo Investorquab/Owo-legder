@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { Footer, Header } from "../../components/chrome";
+import { MemoLine } from "../../components/memo-line";
 import { loadInput } from "../../lib/load";
+import type { MemoState } from "../../lib/memo";
+import { checkMemo } from "../../lib/memo-check";
 import { countryFrom } from "../../lib/report";
 import { checkSignature } from "../../lib/report-check";
 
@@ -14,7 +17,7 @@ function paramsOf(link: string): Record<string, string> | null {
   if (q < 0) return null;
   const sp = new URLSearchParams(link.slice(q + 1).split("#")[0]);
   const out: Record<string, string> = {};
-  for (const k of ["g", "sample", "rh", "rs", "c"]) {
+  for (const k of ["g", "sample", "rh", "rs", "c", "rm"]) {
     const v = sp.get(k);
     if (v !== null) out[k] = v;
   }
@@ -25,6 +28,8 @@ export default async function Verify({ searchParams }: { searchParams: Params })
   const p = await searchParams;
   const link = typeof p.link === "string" ? p.link.trim().slice(0, 5000) : "";
   let result: { title: string; text: string; ok: boolean } | null = null;
+  let memo: MemoState = { state: "none" };
+  let mainLabel = "Main";
 
   if (link) {
     const params = paramsOf(link);
@@ -44,6 +49,9 @@ export default async function Verify({ searchParams }: { searchParams: Params })
     } else {
       const s = checkSignature({ ...loaded.input, country: countryFrom(params.c) }, params.rh, params.rs);
       const main = loaded.input.wallets[0];
+      mainLabel = main?.label ?? mainLabel;
+      if (main && (s.state === "match" || s.state === "changed"))
+        memo = await checkMemo(params.rm, main.address, s.hash);
       const who = main ? `${main.label} (${main.address})` : "the main wallet";
       result =
         s.state === "match"
@@ -77,7 +85,8 @@ export default async function Verify({ searchParams }: { searchParams: Params })
         </h1>
         <p className="lede">
           Paste a report link. Owo Ledger reads the same wallets again, works out the report's fingerprint and
-          checks it against the signature from the main wallet.
+          checks it against the signature from the main wallet. If the link names a Solana transaction, it
+          reads that too.
         </p>
         <form className="paste" action="/verify" method="get">
           <input name="link" aria-label="Report link" placeholder="Report link" defaultValue={link} />
@@ -89,6 +98,7 @@ export default async function Verify({ searchParams }: { searchParams: Params })
           <div className={`card empty${result.ok ? " signed" : ""}`} style={{ marginTop: 20 }} role="status">
             <h2 style={{ marginTop: 0 }}>{result.title}</h2>
             <p style={{ overflowWrap: "anywhere" }}>{result.text}</p>
+            <MemoLine memo={memo} mainLabel={mainLabel} />
           </div>
         ) : null}
         <p style={{ marginTop: 24 }}>
