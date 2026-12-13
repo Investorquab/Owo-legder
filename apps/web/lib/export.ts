@@ -28,7 +28,7 @@ function source(p: PriceSource): string {
     case "candle":
       return `pool minute candle ${p.pool} ${new Date(p.minute * 1000).toISOString()}`;
     case "nil":
-      return `nil: ${p.evidence}`;
+      return `nil: ${p.evidence}${p.pool ? ` (pool ${p.pool})` : ""}`;
     default:
       return "no price found";
   }

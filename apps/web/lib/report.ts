@@ -24,7 +24,7 @@ import { suggestWallets } from "@owo/sources";
 import { day, gbp, ngn, ngnRate, qty, short, usd } from "./format";
 import { historyFromText } from "./history";
 
-export type DataKind = "example" | "live";
+export type DataKind = "example" | "live" | "sample";
 export type Country = "NG" | "GB";
 
 /** Reads the country from a report link's c parameter. Nigeria unless it says uk. */
@@ -90,6 +90,8 @@ export interface ReportView {
     after: number;
     found: number;
     sales: number;
+    /** "count": whole sales with any unknown part. "share": each sale by its unknown share (UK pool). */
+    measure: "count" | "share";
     /** Sales at unknown cost with no purchase on record in the history read; never counted as found. */
     noRecord: number;
     /** Where the history read starts, for live wallets ("1 Mar 2026"). */
@@ -123,7 +125,7 @@ function priceText(p: PriceSource): string {
     case "candle":
       return "Pool minute candle";
     case "nil":
-      return "Nil, no market";
+      return `Nil, no market: ${p.evidence}${p.pool ? ` (pool ${short(p.pool)})` : ""}`;
     default:
       return "No price found";
   }
@@ -139,6 +141,8 @@ export interface BuildInput {
   /** Wallets whose SOL moves were read only in part. */
   partialSol?: string[];
   country?: Country;
+  /** For the sample trader: read live just now, or the dated snapshot. */
+  sample?: { source: "live" | "snapshot"; asOf: string };
 }
 
 /** A plain amount from a link: digits with up to two decimals. Anything else is ignored. */
@@ -234,8 +238,9 @@ function buildNg(input: BuildInput): ReportView {
       after: fc.group.unknownCostSales,
       found: fc.singleWallet.unknownCostSales - fc.group.unknownCostSales,
       sales: fc.group.sales,
+      measure: "count",
       noRecord: fc.group.noRecordSales,
-      historyFrom: input.kind === "live" ? historyFromText() : null,
+      historyFrom: input.kind === "example" ? null : historyFromText(),
       gainBefore: usd(fc.singleWallet.gainUsd),
       gainAfter: usd(fc.group.gainUsd),
       gainLabel: "Gain in dollars",
@@ -278,7 +283,19 @@ function ukReport(input: BuildInput, wallets: GroupWallet[]): UkReport {
   );
 }
 
-const unknownCount = (r: UkReport) => r.rows.filter((x) => x.costStatus !== "known").length;
+/**
+ * Sales at unknown cost under the UK rules, each sale counted by the share of it with no known
+ * cost. In the pool most sales are a little unknown when any unit came in from outside, so a
+ * whole-sale count would rise as wallets join even while the unknown amount falls.
+ */
+const unknownShare = (r: UkReport) =>
+  Math.round(
+    r.rows.reduce(
+      (n, x) =>
+        x.disposal.trade.qty.isZero() ? n : n + Number(x.disposal.unknownQty.div(x.disposal.trade.qty)),
+      0,
+    ),
+  );
 
 function buildUk(input: BuildInput): ReportView {
   const { wallets, events } = input;
@@ -287,8 +304,8 @@ function buildUk(input: BuildInput): ReportView {
   const uk = ukReport(input, wallets);
   // Each proven wallet read alone, the way a single-wallet tool reads it.
   const singles = proven.map((w) => ukReport(input, [{ ...w, proof: "signed" }]));
-  const before = singles.reduce((n, r) => n + unknownCount(r), 0);
-  const after = unknownCount(uk);
+  const before = singles.reduce((n, r) => n + unknownShare(r), 0);
+  const after = unknownShare(uk);
   const netBefore = sum(singles.map((r) => r.totals.netGbp));
 
   const salesBy = new Map<string, number>();
@@ -337,8 +354,9 @@ function buildUk(input: BuildInput): ReportView {
       after,
       found: Math.max(0, before - after),
       sales: uk.rows.length,
+      measure: "share",
       noRecord: uk.rows.filter((r) => r.disposal.parts.some((p) => p.rule === "no-holding")).length,
-      historyFrom: input.kind === "live" ? historyFromText() : null,
+      historyFrom: input.kind === "example" ? null : historyFromText(),
       gainBefore: gbp(netBefore),
       gainAfter: gbp(t.netGbp),
       gainLabel: "Net gain in pounds",

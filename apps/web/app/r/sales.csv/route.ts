@@ -22,7 +22,7 @@ export async function GET(request: Request): Promise<Response> {
   const country = countryFrom(params.c);
   const year = country === "GB" ? "uk-2026-27" : "2026";
   const name =
-    loaded.input.kind === "example" ? `owo-ledger-example-${year}.csv` : `owo-ledger-sales-${year}.csv`;
+    loaded.input.kind === "sample" ? `owo-ledger-sample-trader-${year}.csv` : `owo-ledger-sales-${year}.csv`;
   return new Response(disposalCsv({ ...loaded.input, country }), {
     headers: {
       "content-type": "text/csv; charset=utf-8",

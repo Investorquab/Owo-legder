@@ -37,7 +37,9 @@ export function WalletGroup({
                   {w.short}
                 </span>
                 <span className="state" style={{ display: "block" }}>
-                  {PROOF_TEXT[w.proof]}
+                  {view.kind === "sample" && w.proof === "marked"
+                    ? "Public wallet, read as one person"
+                    : PROOF_TEXT[w.proof]}
                 </span>
               </span>
               <span className="side num">
@@ -128,7 +130,7 @@ export function Summary({
     <>
       <p className="where">
         {view.place} · {view.period}
-        {view.kind === "example" ? " · example data" : ""}
+        {view.kind === "example" ? " · example data" : view.kind === "sample" ? " · sample trader" : ""}
       </p>
       {countryHref ? (
         <nav className="country" aria-label="Tax rules">
@@ -143,7 +145,12 @@ export function Summary({
       <h1 className="headline">
         {f.found > 0 ? (
           <>
-            <em className="num">{f.found}</em> {f.found === 1 ? "sale found its" : "sales found their"} cost
+            <em className="num">{f.found}</em>{" "}
+            {f.measure === "share"
+              ? `${f.found === 1 ? "sale's" : "sales'"} worth of coins found their cost`
+              : f.found === 1
+                ? "sale found its cost"
+                : "sales found their cost"}
           </>
         ) : (
           <>{plural(f.sales, "sale", "sales")} this year</>
@@ -151,7 +158,9 @@ export function Summary({
       </h1>
       <p className="lede">
         {f.found > 0
-          ? `Read one wallet at a time, ${f.before} of your ${f.sales} sales have no known cost. Read ${names} as one person, coins moved between them keep what you paid, and ${f.after} are left.`
+          ? f.measure === "share"
+            ? `Read one wallet at a time, about ${f.before} of your ${f.sales} sales' worth of coins have no known cost. Read ${names} as one person, in one pool, ${f.after} are left.`
+            : `Read one wallet at a time, ${f.before} of your ${f.sales} sales have no known cost. Read ${names} as one person, coins moved between them keep what you paid, and ${f.after} are left.`
           : `Owo reads ${names ?? "your wallets"} as one person, so coins moved between them keep what you paid.`}
       </p>
       <div className="stats">
@@ -161,7 +170,11 @@ export function Summary({
             {f.found > 0 ? <span className="was">{f.before}</span> : null}
             {f.after}
           </p>
-          <p className="note">Counted at zero cost until you add the wallet that bought them.</p>
+          <p className="note">
+            {f.measure === "share"
+              ? "Each sale counted by the share of it with no known cost, since the UK pool mixes every unit you hold. Counted at zero cost until you add the wallet that bought them."
+              : "Counted at zero cost until you add the wallet that bought them."}
+          </p>
           {f.noRecord > 0 ? (
             <p className="note">
               {f.noRecord === 1 ? "1 of them has" : `${f.noRecord} of them have`} no purchase on record

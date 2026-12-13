@@ -1,5 +1,6 @@
 import { type ChainEvent, D, type GroupWallet } from "@owo/core";
 import { describe, expect, it } from "vitest";
+import { disposalCsv } from "../lib/export";
 import { buildReport, incomeFrom } from "../lib/report";
 import { reportHash } from "../lib/report-hash";
 import { exampleTrader } from "../lib/sample";
@@ -124,5 +125,47 @@ describe("sales with no purchase on record", () => {
   });
   it("gives no history date on the example", () => {
     expect(buildReport({ kind: "example", ...exampleTrader() }).found.historyFrom).toBeNull();
+  });
+});
+
+describe("a token with no market", () => {
+  const MAIN = "MainWa11et1111111111111111111111111111111111";
+  const DEAD = "Dead111111111111111111111111111111111111pump";
+  const USDC = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
+  const POOL = "DeadPool1111111111111111111111111111111111";
+  const at = (iso: string) => Math.floor(Date.parse(iso) / 1000);
+  const nil = {
+    kind: "nil" as const,
+    pool: POOL,
+    evidence: "no trades in its deepest pool in the 1,000 minutes before",
+  };
+  const events: ChainEvent[] = [
+    {
+      kind: "swap",
+      id: "buy",
+      sig: "buy",
+      wallet: MAIN,
+      time: at("2026-04-01T00:00:00Z"),
+      sold: { mint: USDC, symbol: "USDC", amount: D(50), usd: D(50), price: { kind: "trade", ref: "t" } },
+      bought: { mint: DEAD, symbol: "DEAD", amount: D(1000), usd: D(50), price: { kind: "trade", ref: "t" } },
+    },
+    {
+      kind: "swap",
+      id: "dump",
+      sig: "dump",
+      wallet: MAIN,
+      time: at("2026-06-01T00:00:00Z"),
+      sold: { mint: DEAD, symbol: "DEAD", amount: D(1000), usd: D(0), price: nil },
+      bought: { mint: USDC, symbol: "USDC", amount: D("0.000001"), usd: null, price: { kind: "missing" } },
+    },
+  ];
+  const wallets: GroupWallet[] = [{ address: MAIN, label: "Main", proof: "signed" }];
+
+  it("shows the evidence and the pool on the row and in the CSV", () => {
+    const v = buildReport({ kind: "live", wallets, events });
+    const row = v.rows.find((r) => r.symbol === "DEAD");
+    expect(row?.priceText).toContain("no trades in its deepest pool");
+    expect(row?.priceText).toContain("(pool Dead…1111)");
+    expect(disposalCsv({ kind: "live", wallets, events })).toContain(`(pool ${POOL})`);
   });
 });

@@ -37,7 +37,13 @@ const MAX_CACHE = 200;
 async function wallet(c: Clients, address: string, fromMs: number, toMs: number): Promise<RawWallet> {
   const hit = cache.get(address);
   if (hit && cached(address)) return hit.raw;
-  const raw = await fetchWallet(c.cg, c.rpc, address, { fromMs, toMs });
+  // CoinGecko's transfers carry native SOL, so reading every transaction from RPC as well is
+  // opt-in: on a public RPC most getTransaction calls are refused (429) and a report never ends.
+  const raw = await fetchWallet(c.cg, c.rpc, address, {
+    fromMs,
+    toMs,
+    readSol: process.env.OWO_SOL_FROM === "rpc",
+  });
   if (cache.size >= MAX_CACHE) {
     const oldest = [...cache.entries()].sort((a, b) => a[1].at - b[1].at)[0];
     if (oldest) cache.delete(oldest[0]);
@@ -62,10 +68,11 @@ export interface LiveRead {
  * wallet history starts), so purchases before the tax year give their cost.
  * `visitor` identifies who asked, for the wallet budget; wallets already read are free.
  */
-export async function liveEvents(addresses: string[], visitor: string): Promise<LiveRead> {
+export async function liveEvents(addresses: string[], visitor: string | null): Promise<LiveRead> {
   const c = clients();
   if (!c) throw new LiveUnavailable("not-configured");
-  if (!walletBudget.take(visitor, addresses.filter((a) => !cached(a)).length)) {
+  // null: the fixed sample group, two known wallets read at most once per cache period.
+  if (visitor !== null && !walletBudget.take(visitor, addresses.filter((a) => !cached(a)).length)) {
     throw new LiveUnavailable("limit");
   }
   const fromMs = historyFromMs();

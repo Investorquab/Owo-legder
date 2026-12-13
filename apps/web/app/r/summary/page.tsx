@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Footer, Header } from "../../../components/chrome";
+import { CopyLink } from "../../../components/copy-link";
 import { PrintButton } from "../../../components/print-button";
 import { loadInput } from "../../../lib/load";
 import { countryFrom } from "../../../lib/report";
@@ -25,7 +26,7 @@ export default async function SummaryPage({ searchParams }: { searchParams: Para
             <h1>The summary could not be made</h1>
             <p>The report behind this link did not load. Open the report and try again.</p>
             <Link className="btn" href="/r?sample=1">
-              See the example report
+              Try the sample trader
             </Link>
           </div>
         ) : (
@@ -41,9 +42,14 @@ export default async function SummaryPage({ searchParams }: { searchParams: Para
                 </h1>
                 <p className="lede">
                   {s.period}
-                  {loaded.input.kind === "example" ? ". Example data, made up to show the layout." : "."}
+                  {loaded.input.kind === "sample"
+                    ? ". Sample trader: two public wallets linked by transfers, not proven to be one person."
+                    : "."}
                 </p>
-                <PrintButton />
+                <div className="ctas no-print" style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                  <PrintButton />
+                  <CopyLink path={back} />
+                </div>
                 <section className="section">
                   <h2>Wallets read as one person</h2>
                   <ul className="sum-wallets">

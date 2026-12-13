@@ -1,11 +1,16 @@
 import Link from "next/link";
 import { Footer, Header } from "../components/chrome";
 import { buildReport } from "../lib/report";
-import { exampleTrader } from "../lib/sample";
+import { snapshotRead } from "../lib/sample-trader";
+
+const snapshotDay = () => {
+  const d = new Date(snapshotRead().sample.asOf);
+  return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+};
 
 export default function Landing() {
-  const example = buildReport({ kind: "example", ...exampleTrader() });
-  const f = example.found;
+  const sample = buildReport({ kind: "sample", ...snapshotRead() });
+  const f = sample.found;
   return (
     <>
       <Header />
@@ -20,7 +25,7 @@ export default function Landing() {
             </p>
             <div className="ctas">
               <Link className="btn" href="/r?sample=1">
-                See an example report
+                Try a sample trader
               </Link>
               <Link className="btn ghost" href="/r">
                 Add your wallet
@@ -28,14 +33,14 @@ export default function Landing() {
             </div>
           </div>
           <Link className="card stat" href="/r?sample=1&show=found#sales" style={{ padding: 24 }}>
-            <p className="k">Example: a main wallet and a trading bot</p>
+            <p className="k">Sample trader: two public wallets that send coins to each other</p>
             <p className="v num" style={{ fontSize: 40 }}>
               <span className="was">{f.before}</span>
               {f.after}
             </p>
             <p className="note">
               Sales at unknown cost, reading one wallet at a time and then both as one person. {f.found} sales
-              found their cost in the main wallet. Made-up trades, real engine.
+              found their cost in the other wallet. Real trades, snapshot of {snapshotDay()}.
             </p>
           </Link>
         </section>

@@ -1,0 +1,38 @@
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("server-only", () => ({}));
+
+const { sampleRead, snapshotRead, SAMPLE_WALLETS } = await import("../lib/sample-trader");
+const { buildReport } = await import("../lib/report");
+
+describe("sample trader", () => {
+  it("is two real public wallets, read as one person but not signed", () => {
+    expect(SAMPLE_WALLETS.map((w) => w.address)).toEqual([
+      "F9UmMq9JHLpSTdYT3oJSFBr3Eys6Y2DLBGtp7ZivGnxx",
+      "9H24jxyBCR8z8wdkng2ZG6tp6PUSGdiseBojAMxVNgHH",
+    ]);
+    expect(SAMPLE_WALLETS.every((w) => w.proof === "marked")).toBe(true);
+  });
+
+  it("opens the dated snapshot when no CoinGecko key is set", async () => {
+    const key = process.env.CG_KEY;
+    delete process.env.CG_KEY;
+    try {
+      const r = await sampleRead();
+      expect(r.sample.source).toBe("snapshot");
+      expect(Number.isNaN(Date.parse(r.sample.asOf))).toBe(false);
+    } finally {
+      if (key !== undefined) process.env.CG_KEY = key;
+    }
+  });
+
+  it("shows sales finding their cost in the other wallet, under both countries", () => {
+    for (const country of ["NG", "GB"] as const) {
+      const v = buildReport({ kind: "sample", ...snapshotRead(), country });
+      expect(v.kind).toBe("sample");
+      expect(v.found.found).toBeGreaterThan(0);
+      expect(v.found.found).toBe(v.found.before - v.found.after);
+      expect(v.found.historyFrom).toBe("1 Mar 2026");
+    }
+  });
+});

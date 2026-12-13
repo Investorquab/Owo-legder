@@ -4,6 +4,7 @@ import { type ChainEvent, foundCost, type GroupWallet, readLedger } from "@owo/c
 import { describe, expect, it } from "vitest";
 import type { CgTrade, CgTransfer } from "../src/coingecko";
 import { walletEvents } from "../src/normalize";
+import { decodeSnapshot, encodeSnapshot } from "../src/snapshot";
 import { recorded } from "./stand-in";
 
 const A = "F9UmMq9JHLpSTdYT3oJSFBr3Eys6Y2DLBGtp7ZivGnxx";
@@ -44,5 +45,25 @@ describe("recorded real wallets", () => {
     expect([f.singleWallet.unknownCostSales, f.group.unknownCostSales]).toEqual([90, 62]);
     expect(f.steps.map((s) => s.found)).toEqual([0, 28]);
     expect(f.group.noRecordSales).toBe(16);
+  });
+});
+
+describe("snapshot", () => {
+  it("gives back the same events, amounts and prices it was given", () => {
+    const evs = events();
+    const back = decodeSnapshot(
+      encodeSnapshot({
+        takenAt: "2026-12-13T15:00:00Z",
+        historyFrom: "2026-03-01T00:00:00Z",
+        wallets,
+        events: evs,
+        partialSol: [],
+      }),
+    );
+    expect(back.events).toHaveLength(evs.length);
+    expect(foundCost(wallets, back.events, inYear)).toEqual(foundCost(wallets, evs, inYear));
+    const s = back.events.find((e) => e.kind === "swap");
+    if (s?.kind !== "swap") throw new Error("expected a swap");
+    expect(s.sold.amount.plus(1).gt(s.sold.amount)).toBe(true);
   });
 });

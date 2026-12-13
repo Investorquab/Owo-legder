@@ -7,19 +7,27 @@ import { Sales, type Show, Summary, WalletGroup } from "../../components/report"
 import { SignReport } from "../../components/sign-report";
 import { WriteMemo } from "../../components/write-memo";
 import { decodeGroup, type LinkGroup } from "../../lib/group-url";
+import { historyFromText } from "../../lib/history";
 import { loadInput } from "../../lib/load";
 import { isTxSignature } from "../../lib/memo";
 import { checkMemo } from "../../lib/memo-check";
 import { isAddress } from "../../lib/ownership";
 import { buildReport, countryFrom, incomeFrom } from "../../lib/report";
 import { checkSignature, type SignatureState } from "../../lib/report-check";
-import { exampleTrader } from "../../lib/sample";
 
 export const metadata = { title: "Report · Owo Ledger" };
 
 type Params = Promise<Record<string, string | string[] | undefined>>;
 
 const SHOWS: Show[] = ["all", "found", "unknown"];
+
+/** "13 Dec 2026, 15:20 UTC" */
+function timeText(iso: string): string {
+  const d = new Date(iso);
+  const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const hm = d.toISOString().slice(11, 16);
+  return `${d.getUTCDate()} ${months[d.getUTCMonth()]} ${d.getUTCFullYear()}, ${hm} UTC`;
+}
 
 function Page({ children }: { children: ReactNode }) {
   return (
@@ -66,7 +74,7 @@ function SignatureLine(props: {
 const LIVE_ERRORS = {
   "not-configured": {
     title: "Live reports are not switched on here",
-    text: "This copy of Owo Ledger has no CoinGecko connection, so it cannot read wallets yet. The example report shows how one reads.",
+    text: "This copy of Owo Ledger has no CoinGecko connection, so it cannot read wallets yet. The sample trader shows how a report reads.",
   },
   limit: {
     title: "Owo Ledger is reading too many wallets right now",
@@ -74,7 +82,7 @@ const LIVE_ERRORS = {
   },
   "too-large": {
     title: "One of these wallets has more history than a report reads",
-    text: "A wallet in this group made more trades in a month than one report reads, so the estimate would be incomplete. Remove that wallet, or try the example report to see how a report reads.",
+    text: "A wallet in this group made more trades in a month than one report reads, so the estimate would be incomplete. Remove that wallet, or try the sample trader to see how a report reads.",
   },
   failed: {
     title: "The wallet history did not load",
@@ -95,15 +103,40 @@ export default async function ReportPage({ searchParams }: { searchParams: Param
   const withIncome = (link: string) => (income ? `${link}&oi=${income}` : link);
 
   if (p.sample === "1") {
-    const view = buildReport({ kind: "example", ...exampleTrader(), country, otherIncome: income });
+    const loaded = await loadInput(p);
+    if (!loaded.ok) {
+      return (
+        <Page>
+          <State title="The sample trader did not load">
+            <p>Try again in a minute, or add your own wallet.</p>
+            <Link className="btn" href="/r">
+              Add your wallet
+            </Link>
+          </State>
+        </Page>
+      );
+    }
+    const view = buildReport({ ...loaded.input, country });
     const countryHref = withCountry("/r?sample=1");
     const base = withIncome(countryHref(country === "GB" ? "uk" : "ng"));
+    const s = loaded.input.sample;
     return (
       <Page>
         <p className="notice">
-          Example data. The wallets, the KOLA, MOTH and FERN tokens and every trade here are made up to show
-          how a report reads. The figures are worked out by the same engine your wallets will use.
+          Sample trader: two real public Solana wallets that send coins to each other, read here as one
+          person. They are not proven to belong to one person; nobody signed for them.{" "}
+          {s?.source === "live"
+            ? `Read from CoinGecko at ${timeText(s.asOf)}.`
+            : s
+              ? `Snapshot from ${timeText(s.asOf)}, shown while the live read is not ready.`
+              : ""}
         </p>
+        {loaded.input.partialSol?.length ? (
+          <p className="notice">
+            SOL sent between these wallets was read for the newest 500 transactions only. Token and coin
+            trades are read in full.
+          </p>
+        ) : null}
         <div className="report">
           <WalletGroup view={view} />
           <div>
@@ -136,7 +169,7 @@ export default async function ReportPage({ searchParams }: { searchParams: Param
           <AddWallet group={group} presetAddress={preset} />
           <p style={{ marginTop: 16 }}>
             <Link href={group ? `/r?g=${g}` : "/r?sample=1"}>
-              {group ? "Back to the report" : "See the example report first"}
+              {group ? "Back to the report" : "Try the sample trader first"}
             </Link>
           </p>
         </div>
@@ -161,7 +194,7 @@ export default async function ReportPage({ searchParams }: { searchParams: Param
           <p>{e.text}</p>
           {loaded.reason === "not-configured" ? (
             <Link className="btn" href="/r?sample=1">
-              See the example report
+              Try the sample trader
             </Link>
           ) : (
             <Link className="btn" href={base}>
@@ -200,8 +233,9 @@ export default async function ReportPage({ searchParams }: { searchParams: Param
           {view.found.sales === 0 ? (
             <State title="No sales in this tax year yet">
               <p>
-                Owo Ledger read these wallets and found no swaps out of a token in this tax year. Add the
-                wallet you trade from, or check the address.
+                Owo Ledger read these wallets from {historyFromText()}, where CoinGecko's wallet history
+                starts, and found no swaps out of a token in this tax year. Add the wallet you trade from, or
+                check the address.
               </p>
             </State>
           ) : (

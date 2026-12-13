@@ -12,7 +12,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "build": "tsc --noEmit",
-    "record": "tsx scripts/record-fixtures.ts"
+    "record": "tsx scripts/record-fixtures.ts",
+    "snapshot": "tsx scripts/snapshot-sample.ts"
   },
   "dependencies": {
     "@owo/core": "workspace:*"
