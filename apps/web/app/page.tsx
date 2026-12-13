@@ -50,8 +50,8 @@ export default function Landing() {
             <span className="n">2</span>
             <h3>Sign to show they are yours</h3>
             <p>
-              One free signature per wallet, no transaction. Wallets you have not signed count as someone
-              else's.
+              One free signature per wallet, no transaction. A wallet you neither sign nor mark as yours
+              counts as someone else's.
             </p>
           </li>
           <li className="card">

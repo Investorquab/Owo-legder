@@ -42,7 +42,7 @@ The UK has the same problem with different arithmetic: HMRC pools all units of a
 | You do                                             | You see                                                                                                                 |
 | -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
 | Paste a Solana address, or connect a wallet        | Every swap in the tax year, each priced in dollars at its minute, with the price source on the row                      |
-| Add your other wallets and sign once with each     | Coins moved between them keep their cost; wallets you have not signed count as someone else's                           |
+| Add your other wallets and sign once with each     | Coins moved between them keep their cost; a wallet you neither sign nor mark as yours counts as someone else's          |
 | Switch between Nigeria 2026 and UK 2026 to 2027    | The same group worked out under the other country's rules                                                               |
 | Enter your other taxable income                    | The tax estimate with your gains in the right band                                                                      |
 | Open "Sales at unknown cost"                       | How many sales had no cost reading one wallet at a time, and how many found it once the wallets were read as one person |
@@ -72,7 +72,7 @@ sequenceDiagram
   B->>RPC: memo transaction from your own wallet
 ```
 
-Why a wallet's cost can be trusted: a wallet joins the group only with a signature from its own key over a message that names the group's main wallet. The server checks every signature on every request, so a link cannot add a wallet that was not signed for that group. A move from a signed wallet to an unsigned one counts as coins leaving you.
+How far a wallet's cost can be trusted: a wallet is proven when it signs, with its own key, a message that names the group's main wallet. The server checks every signature again on every request, so a link cannot claim a signature it does not have. You can also mark a wallet as yours without signing, for a wallet you no longer control; it is read as yours but shown as marked on the report, the summary and the verify page, and the report fingerprint records which wallets were signed and which were marked. A wallet that is neither signed nor marked is not read, and coins sent to it count as leaving you.
 
 ## How CoinGecko API is used
 

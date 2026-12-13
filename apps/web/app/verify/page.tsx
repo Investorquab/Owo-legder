@@ -5,7 +5,7 @@ import { loadInput } from "../../lib/load";
 import type { MemoState } from "../../lib/memo";
 import { checkMemo } from "../../lib/memo-check";
 import { countryFrom } from "../../lib/report";
-import { checkSignature } from "../../lib/report-check";
+import { checkSignature, walletProofLines } from "../../lib/report-check";
 
 export const metadata = { title: "Verify a report · Owo Ledger" };
 
@@ -30,6 +30,7 @@ export default async function Verify({ searchParams }: { searchParams: Params })
   let result: { title: string; text: string; ok: boolean } | null = null;
   let memo: MemoState = { state: "none" };
   let mainLabel = "Main";
+  let proofs: string[] = [];
 
   if (link) {
     const params = paramsOf(link);
@@ -49,6 +50,7 @@ export default async function Verify({ searchParams }: { searchParams: Params })
     } else {
       const s = checkSignature({ ...loaded.input, country: countryFrom(params.c) }, params.rh, params.rs);
       const main = loaded.input.wallets[0];
+      if (s.state === "match" || s.state === "changed") proofs = walletProofLines(loaded.input.wallets);
       mainLabel = main?.label ?? mainLabel;
       if (main && (s.state === "match" || s.state === "changed"))
         memo = await checkMemo(params.rm, main.address, s.hash);
@@ -98,6 +100,16 @@ export default async function Verify({ searchParams }: { searchParams: Params })
           <div className={`card empty${result.ok ? " signed" : ""}`} style={{ marginTop: 20 }} role="status">
             <h2 style={{ marginTop: 0 }}>{result.title}</h2>
             <p style={{ overflowWrap: "anywhere" }}>{result.text}</p>
+            {proofs.length > 0 ? (
+              <>
+                <p style={{ marginBottom: 4 }}>Wallets in this report:</p>
+                <ul style={{ marginTop: 0, overflowWrap: "anywhere" }}>
+                  {proofs.map((line) => (
+                    <li key={line}>{line}</li>
+                  ))}
+                </ul>
+              </>
+            ) : null}
             <MemoLine memo={memo} mainLabel={mainLabel} />
           </div>
         ) : null}
