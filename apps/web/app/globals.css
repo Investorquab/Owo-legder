@@ -243,6 +243,9 @@ a {
   color: var(--loose-ink);
 }
 .wallet .side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
   font-size: 13px;
   color: var(--muted);
   text-align: right;

@@ -7,7 +7,13 @@ const PROOF_TEXT: Record<WalletView["proof"], string> = {
   unproven: "Not proven yours, counted as someone else's",
 };
 
-export function WalletGroup({ view }: { view: ReportView }) {
+export function WalletGroup({
+  view,
+  signHref,
+}: {
+  view: ReportView;
+  signHref?: (address: string) => string;
+}) {
   const { wallets, suggestions } = view;
   const proven = wallets.filter((w) => w.proof !== "unproven");
   return (
@@ -36,6 +42,11 @@ export function WalletGroup({ view }: { view: ReportView }) {
               </span>
               <span className="side num">
                 {w.proof === "unproven" ? "Not read" : `${w.sales} ${w.sales === 1 ? "sale" : "sales"}`}
+                {signHref && w.proof !== "signed" ? (
+                  <Link className="btn ghost small" href={signHref(w.address)} style={{ marginTop: 6 }}>
+                    Sign
+                  </Link>
+                ) : null}
               </span>
             </li>
           );
@@ -44,7 +55,8 @@ export function WalletGroup({ view }: { view: ReportView }) {
       {suggestions[0] ? (
         <p className="hint">
           <span className="num">{suggestions[0].short}</span> sent coins to this group {suggestions[0].count}{" "}
-          times. If it is yours, signing for it can give those coins their cost.
+          times. If it is yours, signing for it can give those coins their cost.{" "}
+          {signHref ? <Link href={signHref(suggestions[0].address)}>Add it</Link> : null}
         </p>
       ) : null}
     </section>

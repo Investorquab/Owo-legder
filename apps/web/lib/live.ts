@@ -1,0 +1,61 @@
+// Live data for a wallet group. Runs on the server only: the CoinGecko key never reaches the browser.
+import "server-only";
+import type { ChainEvent } from "@owo/core";
+import { CoinGecko, eventsFor, fetchWallet, type RawWallet, SolanaRpc } from "@owo/sources";
+
+export type LiveError = "not-configured" | "limit" | "failed";
+
+export class LiveUnavailable extends Error {
+  constructor(readonly reason: LiveError) {
+    super(reason);
+  }
+}
+
+interface Clients {
+  cg: CoinGecko;
+  rpc: SolanaRpc | null;
+}
+
+function clients(): Clients | null {
+  const key = process.env.CG_KEY;
+  if (!key) return null;
+  const plan = process.env.CG_PLAN === "demo" ? "demo" : "pro";
+  const rpcUrl = process.env.SOLANA_RPC_URL;
+  return { cg: new CoinGecko({ apiKey: key, plan }), rpc: rpcUrl ? new SolanaRpc(rpcUrl) : null };
+}
+
+export function liveConfigured(): boolean {
+  return Boolean(process.env.CG_KEY);
+}
+
+const HOUR = 3_600_000;
+const cache = new Map<string, { at: number; raw: RawWallet }>();
+const MAX_CACHE = 200;
+
+async function wallet(c: Clients, address: string, fromMs: number, toMs: number): Promise<RawWallet> {
+  const hit = cache.get(address);
+  if (hit && Date.now() - hit.at < 3 * HOUR) return hit.raw;
+  const raw = await fetchWallet(c.cg, c.rpc, address, { fromMs, toMs });
+  if (cache.size >= MAX_CACHE) {
+    const oldest = [...cache.entries()].sort((a, b) => a[1].at - b[1].at)[0];
+    if (oldest) cache.delete(oldest[0]);
+  }
+  cache.set(address, { at: Date.now(), raw });
+  return raw;
+}
+
+/** Reads every wallet's history from the start of 2025, so earlier purchases give their cost. */
+export async function liveEvents(addresses: string[]): Promise<ChainEvent[]> {
+  const c = clients();
+  if (!c) throw new LiveUnavailable("not-configured");
+  const fromMs = Date.parse(process.env.OWO_HISTORY_FROM ?? "2025-01-01T00:00:00Z");
+  const toMs = Date.now();
+  try {
+    const raws: RawWallet[] = [];
+    for (const a of addresses) raws.push(await wallet(c, a, fromMs, toMs));
+    return await eventsFor(c.cg, raws);
+  } catch (e) {
+    const status = (e as { status?: number }).status;
+    throw new LiveUnavailable(status === 429 ? "limit" : "failed");
+  }
+}
