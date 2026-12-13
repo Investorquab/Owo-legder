@@ -9,12 +9,14 @@ import {
   type GroupWallet,
   hmrcUsdMonthly,
   localDate,
+  type NgInputs,
   ng2026,
   type OpeningLot,
   type PriceSource,
   type Proof,
   readLedger,
   sum,
+  type UkInputs,
   type UkReport,
   uk2026,
 } from "@owo/core";
@@ -127,8 +129,23 @@ export interface BuildInput {
   wallets: GroupWallet[];
   events: ChainEvent[];
   opening?: OpeningLot[];
-  otherIncomeNgn?: string;
+  /** Other taxable income for the year in the pack's home currency: naira for Nigeria, pounds after the personal allowance for the UK. */
+  otherIncome?: string;
   country?: Country;
+}
+
+/** A plain amount from a link: digits with up to two decimals. Anything else is ignored. */
+export function incomeFrom(v: unknown): string | undefined {
+  if (typeof v !== "string" || !/^\d{1,12}(\.\d{1,2})?$/.test(v)) return undefined;
+  return D(v).gt(0) ? v : undefined;
+}
+
+export function ngInputs(input: BuildInput): NgInputs {
+  return input.otherIncome ? { otherIncomeNgn: D(input.otherIncome) } : {};
+}
+
+export function ukInputs(input: BuildInput): UkInputs {
+  return input.otherIncome ? { taxableIncomeGbp: D(input.otherIncome) } : {};
 }
 
 export function buildReport(input: BuildInput): ReportView {
@@ -165,11 +182,7 @@ function buildNg(input: BuildInput): ReportView {
 
   const fc = foundCost(wallets, events, inYear, opening);
   const reading = readLedger({ wallets, events, opening });
-  const ng = computeNg2026(
-    reading,
-    cbnNfem(),
-    input.otherIncomeNgn ? { otherIncomeNgn: D(input.otherIncomeNgn) } : {},
-  );
+  const ng = computeNg2026(reading, cbnNfem(), ngInputs(input));
 
   const salesBy = new Map<string, number>();
   for (const r of ng.rows) salesBy.set(r.disposal.wallet, (salesBy.get(r.disposal.wallet) ?? 0) + 1);
@@ -249,7 +262,11 @@ const MATCH_TEXT = {
 };
 
 function ukReport(input: BuildInput, wallets: GroupWallet[]): UkReport {
-  return computeUk2026({ wallets, events: input.events, opening: input.opening ?? [] }, hmrcUsdMonthly());
+  return computeUk2026(
+    { wallets, events: input.events, opening: input.opening ?? [] },
+    hmrcUsdMonthly(),
+    ukInputs(input),
+  );
 }
 
 const unknownCount = (r: UkReport) => r.rows.filter((x) => x.costStatus !== "known").length;
@@ -320,7 +337,7 @@ function buildUk(input: BuildInput): ReportView {
     tax: {
       cryptoTax: gbp(t.taxGbp),
       note: t.chargeableGbp.gt(0)
-        ? `On ${gbp(t.chargeableGbp)} of gains above the £3,000 allowance${band}, with no other income entered.`
+        ? `On ${gbp(t.chargeableGbp)} of gains above the £3,000 allowance${band}, ${t.taxableIncomeGbp.gt(0) ? `, with taxable income of ${gbp(t.taxableIncomeGbp)} entered` : ", with no other income entered"}.`
         : `Net gains of ${gbp(t.netGbp)} are inside the £3,000 allowance.`,
       chargeable: gbp(t.chargeableGbp),
       net: gbp(t.netGbp),

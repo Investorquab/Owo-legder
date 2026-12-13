@@ -1,16 +1,7 @@
 // The one-page tax summary: the year's totals as plain label and value lines, for printing.
-import {
-  cbnNfem,
-  computeNg2026,
-  computeUk2026,
-  D,
-  hmrcUsdMonthly,
-  ng2026,
-  readLedger,
-  uk2026,
-} from "@owo/core";
+import { cbnNfem, computeNg2026, computeUk2026, hmrcUsdMonthly, ng2026, readLedger, uk2026 } from "@owo/core";
 import { gbp, ngn, usd } from "./format";
-import type { BuildInput } from "./report";
+import { type BuildInput, ngInputs, ukInputs } from "./report";
 
 export interface Line {
   label: string;
@@ -35,7 +26,11 @@ export function buildSummary(input: BuildInput): SummaryView {
   const wallets = input.wallets.map((w) => ({ label: w.label, address: w.address, proof: PROOF[w.proof] }));
   const opening = input.opening ?? [];
   if (input.country === "GB") {
-    const uk = computeUk2026({ wallets: input.wallets, events: input.events, opening }, hmrcUsdMonthly());
+    const uk = computeUk2026(
+      { wallets: input.wallets, events: input.events, opening },
+      hmrcUsdMonthly(),
+      ukInputs(input),
+    );
     const t = uk.totals;
     return {
       title: `Owo Ledger tax summary, ${uk2026.name}`,
@@ -88,7 +83,7 @@ export function buildSummary(input: BuildInput): SummaryView {
   const ng = computeNg2026(
     readLedger({ wallets: input.wallets, events: input.events, opening }),
     cbnNfem(),
-    input.otherIncomeNgn ? { otherIncomeNgn: D(input.otherIncomeNgn) } : {},
+    ngInputs(input),
   );
   const t = ng.totals;
   return {

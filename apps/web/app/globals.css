@@ -662,3 +662,19 @@ a {
     break-inside: avoid;
   }
 }
+
+/* Other income, under the tax card */
+.income {
+  margin: 16px 0 0;
+  max-width: 640px;
+}
+.income label {
+  display: block;
+  font-size: 14px;
+  margin-bottom: 8px;
+}
+.income-note {
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+}

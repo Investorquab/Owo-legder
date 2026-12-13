@@ -1,21 +1,17 @@
 // A fingerprint of a report: the wallets, every sale and the totals, in a fixed order.
 // The main wallet signs it; anyone with the link can recompute it and check the signature.
 import { createHash } from "node:crypto";
-import { cbnNfem, computeNg2026, computeUk2026, D, hmrcUsdMonthly, readLedger } from "@owo/core";
+import { cbnNfem, computeNg2026, computeUk2026, hmrcUsdMonthly, readLedger } from "@owo/core";
 import bs58 from "bs58";
 import nacl from "tweetnacl";
 import { isAddress } from "./ownership";
-import type { BuildInput } from "./report";
+import { type BuildInput, ngInputs, ukInputs } from "./report";
 import { reportMessageText } from "./report-message";
 
 export function reportHash(input: BuildInput): string {
   if (input.country === "GB") return digest(ukCanonical(input));
   const reading = readLedger({ wallets: input.wallets, events: input.events, opening: input.opening ?? [] });
-  const ng = computeNg2026(
-    reading,
-    cbnNfem(),
-    input.otherIncomeNgn ? { otherIncomeNgn: D(input.otherIncomeNgn) } : {},
-  );
+  const ng = computeNg2026(reading, cbnNfem(), ngInputs(input));
   const canonical = {
     v: 1,
     pack: ng.pack,
@@ -37,6 +33,7 @@ export function reportHash(input: BuildInput): string {
       gainUsd: ng.totals.gainUsd.toFixed(),
       chargeableNgn: ng.totals.chargeableGainsNgn.toFixed(),
       cryptoTaxNgn: ng.totals.cryptoTaxNgn.toFixed(),
+      otherIncomeNgn: ng.totals.otherIncomeNgn.toFixed(),
     },
   };
   return digest(canonical);
@@ -50,6 +47,7 @@ function ukCanonical(input: BuildInput) {
   const uk = computeUk2026(
     { wallets: input.wallets, events: input.events, opening: input.opening ?? [] },
     hmrcUsdMonthly(),
+    ukInputs(input),
   );
   return {
     v: 1,
@@ -72,6 +70,7 @@ function ukCanonical(input: BuildInput) {
       netGbp: uk.totals.netGbp.toFixed(),
       chargeableGbp: uk.totals.chargeableGbp.toFixed(),
       taxGbp: uk.totals.taxGbp.toFixed(),
+      taxableIncomeGbp: uk.totals.taxableIncomeGbp.toFixed(),
     },
   };
 }

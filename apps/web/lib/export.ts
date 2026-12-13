@@ -3,12 +3,11 @@ import {
   cbnNfem,
   computeNg2026,
   computeUk2026,
-  D,
   hmrcUsdMonthly,
   type PriceSource,
   readLedger,
 } from "@owo/core";
-import type { BuildInput } from "./report";
+import { type BuildInput, ngInputs, ukInputs } from "./report";
 
 const NOTE =
   "Owo Ledger estimate under NRS Information Circular 2026/21 and the Nigeria Tax Act 2025. Not tax advice. Data by CoinGecko API; naira rates from the CBN NFEM table.";
@@ -86,6 +85,7 @@ function ukCsv(input: BuildInput): string {
   const uk = computeUk2026(
     { wallets: input.wallets, events: input.events, opening: input.opening ?? [] },
     hmrcUsdMonthly(),
+    ukInputs(input),
   );
   const lines = [cell(UK_NOTE), UK_CSV_HEADER.join(",")];
   for (const r of [...uk.rows].sort((a, b) => a.disposal.trade.time - b.disposal.trade.time)) {
@@ -123,11 +123,7 @@ export function disposalCsv(input: BuildInput): string {
   if (input.country === "GB") return ukCsv(input);
   const labels = new Map(input.wallets.map((w) => [w.address, w.label]));
   const reading = readLedger({ wallets: input.wallets, events: input.events, opening: input.opening ?? [] });
-  const ng = computeNg2026(
-    reading,
-    cbnNfem(),
-    input.otherIncomeNgn ? { otherIncomeNgn: D(input.otherIncomeNgn) } : {},
-  );
+  const ng = computeNg2026(reading, cbnNfem(), ngInputs(input));
   const lines = [cell(NOTE), CSV_HEADER.join(",")];
   for (const r of [...ng.rows].sort((a, b) => a.disposal.time - b.disposal.time)) {
     const d = r.disposal;

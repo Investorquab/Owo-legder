@@ -67,14 +67,58 @@ function plural(n: number, one: string, many: string) {
   return `${n} ${n === 1 ? one : many}`;
 }
 
+/** The query of a report link as hidden fields, minus the ones the form sets or resets. */
+function hiddenFields(base: string) {
+  const q = new URLSearchParams(base.split("?")[1] ?? "");
+  return [...q.entries()]
+    .filter(([k]) => k !== "oi" && k !== "show" && k !== "rh" && k !== "rs" && k !== "rm")
+    .map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />);
+}
+
+function IncomeForm({ view, base, income }: { view: ReportView; base: string; income?: string }) {
+  const uk = view.country === "GB";
+  return (
+    <form className="income no-print" method="get" action="/r">
+      {hiddenFields(base)}
+      <label htmlFor="oi">
+        {uk
+          ? "Your taxable income for 2026 to 2027, after the personal allowance, in pounds"
+          : "Your other taxable income for 2026, in naira"}
+      </label>
+      <div className="paste">
+        <input
+          id="oi"
+          name="oi"
+          inputMode="decimal"
+          pattern="\d{1,12}(\.\d{1,2})?"
+          placeholder="0"
+          defaultValue={income ?? ""}
+          autoComplete="off"
+        />
+        <button type="submit" className="btn small">
+          Work it out again
+        </button>
+      </div>
+      <p className="income-note">
+        {uk
+          ? "Sets how much of the basic rate band is left for your gains. Leave it empty to use the whole band."
+          : "Places your gains in the right tax band. Leave it empty if crypto is your only income."}{" "}
+        It goes into this link and nowhere else. A signed report covers the income entered.
+      </p>
+    </form>
+  );
+}
+
 export function Summary({
   view,
   base,
   countryHref,
+  income,
 }: {
   view: ReportView;
   base: string;
   countryHref?: (c: "ng" | "uk") => string;
+  income?: string;
 }) {
   const f = view.found;
   const t = view.tax;
@@ -133,6 +177,7 @@ export function Summary({
           <p className="note">{t.note}</p>
         </Link>
       </div>
+      <IncomeForm view={view} base={base} income={income} />
     </>
   );
 }

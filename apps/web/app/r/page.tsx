@@ -11,7 +11,7 @@ import { loadInput } from "../../lib/load";
 import { isTxSignature } from "../../lib/memo";
 import { checkMemo } from "../../lib/memo-check";
 import { isAddress } from "../../lib/ownership";
-import { buildReport, countryFrom } from "../../lib/report";
+import { buildReport, countryFrom, incomeFrom } from "../../lib/report";
 import { checkSignature, type SignatureState } from "../../lib/report-check";
 import { exampleTrader } from "../../lib/sample";
 
@@ -86,11 +86,14 @@ export default async function ReportPage({ searchParams }: { searchParams: Param
   const preset = typeof p.add === "string" && isAddress(p.add) ? p.add : undefined;
   const country = countryFrom(p.c);
   const withCountry = (root: string) => (c: "ng" | "uk") => (c === "uk" ? `${root}&c=uk` : root);
+  // Income is in the pack's own currency, so a switch of country starts without it.
+  const income = incomeFrom(p.oi);
+  const withIncome = (link: string) => (income ? `${link}&oi=${income}` : link);
 
   if (p.sample === "1") {
-    const view = buildReport({ kind: "example", ...exampleTrader(), country });
+    const view = buildReport({ kind: "example", ...exampleTrader(), country, otherIncome: income });
     const countryHref = withCountry("/r?sample=1");
-    const base = countryHref(country === "GB" ? "uk" : "ng");
+    const base = withIncome(countryHref(country === "GB" ? "uk" : "ng"));
     return (
       <Page>
         <p className="notice">
@@ -100,7 +103,7 @@ export default async function ReportPage({ searchParams }: { searchParams: Param
         <div className="report">
           <WalletGroup view={view} />
           <div>
-            <Summary view={view} base={base} countryHref={countryHref} />
+            <Summary view={view} base={base} countryHref={countryHref} income={income} />
             <Sales view={view} show={show} base={base} />
           </div>
         </div>
@@ -139,7 +142,7 @@ export default async function ReportPage({ searchParams }: { searchParams: Param
 
   const root = `/r?g=${g}`;
   const countryHref = withCountry(root);
-  const base = countryHref(country === "GB" ? "uk" : "ng");
+  const base = withIncome(countryHref(country === "GB" ? "uk" : "ng"));
   const loaded = await loadInput(p);
   if (!loaded.ok) {
     const e =
@@ -195,7 +198,7 @@ export default async function ReportPage({ searchParams }: { searchParams: Param
             </State>
           ) : (
             <>
-              <Summary view={view} base={base} countryHref={countryHref} />
+              <Summary view={view} base={base} countryHref={countryHref} income={income} />
               <SignatureLine
                 signature={signature}
                 base={base}

@@ -2,14 +2,16 @@
 import "server-only";
 import { decodeGroup, provenGroup } from "./group-url";
 import { type LiveError, LiveUnavailable, liveConfigured, liveEvents } from "./live";
-import type { BuildInput } from "./report";
+import { type BuildInput, incomeFrom } from "./report";
 import { exampleTrader } from "./sample";
 
 export type LoadResult =
   { ok: true; input: BuildInput } | { ok: false; reason: LiveError | "bad-link" | "no-group" };
 
 export async function loadInput(p: Record<string, string | string[] | undefined>): Promise<LoadResult> {
-  if (p.sample === "1") return { ok: true, input: { kind: "example", ...exampleTrader() } };
+  const income = incomeFrom(p.oi);
+  const extra = income ? { otherIncome: income } : {};
+  if (p.sample === "1") return { ok: true, input: { kind: "example", ...exampleTrader(), ...extra } };
   const g = typeof p.g === "string" ? p.g : undefined;
   if (!g) return { ok: false, reason: "no-group" };
   const group = decodeGroup(g);
@@ -18,7 +20,7 @@ export async function loadInput(p: Record<string, string | string[] | undefined>
   const wallets = provenGroup(group);
   try {
     const events = await liveEvents(wallets.filter((w) => w.proof !== "unproven").map((w) => w.address));
-    return { ok: true, input: { kind: "live", wallets, events } };
+    return { ok: true, input: { kind: "live", wallets, events, ...extra } };
   } catch (e) {
     return { ok: false, reason: e instanceof LiveUnavailable ? e.reason : "failed" };
   }
