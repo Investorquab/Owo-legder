@@ -790,3 +790,137 @@ a {
 .check-off b {
   color: var(--thread-ink);
 }
+
+/* Landing: the problem beside the sample's statement */
+.band {
+  display: grid;
+  grid-template-columns: 1fr 1.1fr;
+  gap: 40px;
+  align-items: center;
+  padding: 24px 0 56px;
+  border-top: 1px solid var(--line);
+}
+.band-text h2 {
+  font-size: clamp(26px, 3.4vw, 36px);
+  letter-spacing: -0.02em;
+  margin: 24px 0 12px;
+}
+.band-text p {
+  color: var(--muted);
+  font-size: 17px;
+  max-width: 52ch;
+}
+.statement {
+  padding: 22px;
+}
+.statement-title {
+  margin: 0 0 12px;
+  font-weight: 700;
+}
+.statement-title span {
+  display: block;
+  font-weight: 400;
+  font-size: 13px;
+  color: var(--muted);
+}
+.statement table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0 0 16px;
+  font-size: 15px;
+}
+.statement th,
+.statement td {
+  text-align: right;
+  padding: 10px 0 10px 12px;
+  border-top: 1px solid var(--line);
+}
+.statement thead th {
+  border-top: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.statement tbody th {
+  text-align: left;
+  padding-left: 0;
+  font-weight: 400;
+}
+.statement .strong {
+  font-weight: 700;
+  color: var(--ink);
+  box-shadow: inset 3px 0 0 var(--thread);
+}
+@media (max-width: 900px) {
+  .band {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Landing: card rows */
+.cards-3,
+.cards-2 {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+.cards-3 {
+  grid-template-columns: repeat(3, 1fr);
+}
+.cards-2 {
+  grid-template-columns: repeat(2, 1fr);
+}
+.cards-3 > .card,
+.cards-2 > .card {
+  padding: 20px;
+  max-width: none;
+}
+.cards-3 h3,
+.cards-2 h3 {
+  margin: 0 0 8px;
+  font-size: 17px;
+  color: var(--ink);
+}
+.cards-3 p,
+.cards-2 p {
+  margin: 0;
+  font-size: 15px;
+}
+.country-card ul {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 15px;
+}
+.country-card.next {
+  border-style: dashed;
+  background: none;
+}
+@media (max-width: 900px) {
+  .cards-3 {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 640px) {
+  .cards-2 {
+    grid-template-columns: 1fr;
+  }
+}
+.limits {
+  margin: 0;
+  padding-left: 18px;
+}
+.close {
+  padding: 40px 0 64px;
+  border-top: 1px solid var(--line);
+  text-align: center;
+}
+.close h2 {
+  font-size: clamp(26px, 3.4vw, 36px);
+  letter-spacing: -0.02em;
+  margin: 0 0 20px;
+}
+.close .ctas {
+  justify-content: center;
+}

@@ -72,3 +72,19 @@ describe("per-trade price checks", () => {
     expect(v.checks.inside).toBeLessThanOrEqual(v.checks.total);
   });
 });
+
+describe("landing figures", () => {
+  it("come from the snapshot through the engine, and agree with the report", async () => {
+    const { landingProof } = await import("../lib/landing-proof");
+    const p = landingProof();
+    const v = buildReport({ kind: "sample", ...snapshotRead() });
+    expect([p.before, p.after, p.found, p.sales]).toEqual([
+      v.found.before,
+      v.found.after,
+      v.found.found,
+      v.found.sales,
+    ]);
+    expect(p.taxAfter).toBe(v.tax.cryptoTax);
+    expect(p.taxBefore).not.toBe(p.taxAfter);
+  });
+});
