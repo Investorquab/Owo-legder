@@ -15,19 +15,31 @@ export interface Step {
 
 export interface FoundCost {
   /** Each wallet read on its own, the way a single-wallet tool reads it. */
-  singleWallet: { unknownCostSales: number; sales: number; gainUsd: string };
+  singleWallet: Tally;
   /** The proven group read as one person. */
-  group: { unknownCostSales: number; sales: number; gainUsd: string };
+  group: Tally;
   steps: Step[];
+}
+
+export interface Tally {
+  unknownCostSales: number;
+  /**
+   * Sales at unknown cost with no purchase on record in the history read. They are unknown in
+   * every reading, so they never count as found; shown apart so the found number stays honest.
+   */
+  noRecordSales: number;
+  sales: number;
+  gainUsd: string;
 }
 
 type InYear = (unixSeconds: number) => boolean;
 
-function tally(readings: Reading[], inYear: InYear) {
+function tally(readings: Reading[], inYear: InYear): Tally {
   const sales = readings.flatMap((r) => r.disposals).filter((d) => inYear(d.time));
   const gain = sales.reduce((acc, d) => (d.gainUsd === null ? acc : acc.plus(d.gainUsd)), ZERO);
   return {
     unknownCostSales: sales.filter((d) => d.costStatus !== "known").length,
+    noRecordSales: sales.filter((d) => !d.noRecordQty.isZero()).length,
     sales: sales.length,
     gainUsd: gain.toString(),
   };

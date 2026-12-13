@@ -1,3 +1,4 @@
+import { type ChainEvent, D, type GroupWallet } from "@owo/core";
 import { describe, expect, it } from "vitest";
 import { buildReport, incomeFrom } from "../lib/report";
 import { reportHash } from "../lib/report-hash";
@@ -59,5 +60,69 @@ describe("other income", () => {
     const v = buildReport({ ...base, otherIncome: "45000" });
     expect(v.tax.otherIncome).toBe("£45,000.00");
     expect(reportHash({ ...base, otherIncome: "45000" })).not.toBe(reportHash(base));
+  });
+});
+
+describe("sales with no purchase on record", () => {
+  const MAIN = "MainWa11et1111111111111111111111111111111111";
+  const BOT = "BotWa11et22222222222222222222222222222222222";
+  const BONK = "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263";
+  const USDC = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
+  const at = (iso: string) => Math.floor(Date.parse(iso) / 1000);
+  const legOf = (mint: string, symbol: string, amount: string, usd: string) => ({
+    mint,
+    symbol,
+    amount: D(amount),
+    usd: D(usd),
+    price: { kind: "trade" as const, ref: "t" },
+  });
+  const bonk = legOf(BONK, "BONK", "40", "40");
+  // Main sends Bot BONK it has no record of buying, then Bot sells it.
+  const events: ChainEvent[] = [
+    {
+      kind: "transfer",
+      id: "m:out",
+      sig: "m",
+      wallet: MAIN,
+      time: at("2026-05-01T00:00:00Z"),
+      direction: "out",
+      counterparty: BOT,
+      leg: bonk,
+    },
+    {
+      kind: "transfer",
+      id: "m:in",
+      sig: "m",
+      wallet: BOT,
+      time: at("2026-05-01T00:00:00Z"),
+      direction: "in",
+      counterparty: MAIN,
+      leg: bonk,
+    },
+    {
+      kind: "swap",
+      id: "s",
+      sig: "s",
+      wallet: BOT,
+      time: at("2026-05-02T00:00:00Z"),
+      sold: legOf(BONK, "BONK", "40", "60"),
+      bought: legOf(USDC, "USDC", "60", "60"),
+    },
+  ];
+  const wallets: GroupWallet[] = [
+    { address: MAIN, label: "Main", proof: "signed" },
+    { address: BOT, label: "Bot", proof: "signed" },
+  ];
+
+  it("counts them apart and never as found, under both countries", () => {
+    for (const country of ["NG", "GB"] as const) {
+      const v = buildReport({ kind: "live", wallets, events, country });
+      expect(v.found.noRecord).toBe(1);
+      expect(v.found.found).toBe(0);
+      expect(v.found.historyFrom).toBe("1 Mar 2026");
+    }
+  });
+  it("gives no history date on the example", () => {
+    expect(buildReport({ kind: "example", ...exampleTrader() }).found.historyFrom).toBeNull();
   });
 });

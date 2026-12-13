@@ -3,6 +3,7 @@ import "server-only";
 import type { ChainEvent } from "@owo/core";
 import { CoinGecko, eventsFor, fetchWallet, type RawWallet, SolanaRpc, TooMuchHistory } from "@owo/sources";
 import { walletBudget } from "./budget";
+import { historyFromMs } from "./history";
 
 export type LiveError = "not-configured" | "limit" | "too-large" | "failed";
 
@@ -57,7 +58,8 @@ export interface LiveRead {
 }
 
 /**
- * Reads every wallet's history from the start of 2025, so earlier purchases give their cost.
+ * Reads every wallet's history from OWO_HISTORY_FROM (default 1 Mar 2026, where CoinGecko's
+ * wallet history starts), so purchases before the tax year give their cost.
  * `visitor` identifies who asked, for the wallet budget; wallets already read are free.
  */
 export async function liveEvents(addresses: string[], visitor: string): Promise<LiveRead> {
@@ -66,7 +68,7 @@ export async function liveEvents(addresses: string[], visitor: string): Promise<
   if (!walletBudget.take(visitor, addresses.filter((a) => !cached(a)).length)) {
     throw new LiveUnavailable("limit");
   }
-  const fromMs = Date.parse(process.env.OWO_HISTORY_FROM ?? "2025-01-01T00:00:00Z");
+  const fromMs = historyFromMs();
   const toMs = Date.now();
   try {
     const raws: RawWallet[] = [];

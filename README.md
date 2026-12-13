@@ -90,7 +90,7 @@ Calls run on the server with the key from `CG_KEY`, in 30 day windows with curso
 - **Ownership:** each wallet signs a short message with `signMessage`. It costs nothing and sends no transaction. The server verifies the ed25519 signature against the wallet's address.
 - **Signed report:** the main wallet signs a sha256 fingerprint of the wallets, every sale and the totals. `/verify` recomputes the fingerprint from the link and checks the signature.
 - **Memo transaction:** "Write it on Solana" sends one transaction from your own wallet to the Memo program (`MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr`) with the text `Owo Ledger report <fingerprint>`. The report and `/verify` read it back with `getTransaction` and check that the main wallet signed it and the text matches.
-- **SOL moves:** native SOL transfers come from Solana RPC.
+- **SOL moves:** native SOL transfers come from Solana RPC, and from CoinGecko's transfers endpoint, which also returns them. Each transaction is counted once.
 
 ## The tax rules
 
@@ -173,6 +173,7 @@ packages/sources/    CoinGecko and Solana RPC clients
 - Nigeria: you enter other income after reliefs yourself; reliefs, deductions and losses from earlier years are not worked out. UK: income from crypto (airdrops, rewards) is listed but not taxed, and losses from earlier years are not entered yet.
 - The CBN rate table ends on 11 Dec 2026 and the HMRC table on Dec 2026; later dates show a missing-rate notice.
 - Wallet trades and transfers need a paid CoinGecko plan.
+- CoinGecko's wallet history starts around March 2026, so each wallet is read from 1 Mar 2026 (`OWO_HISTORY_FROM`). Anything bought before then shows as "unknown cost". Those sales are counted apart, as having no purchase on record, and never count toward the found-cost number. Nigeria's 2026 year is therefore read from March, not January; the UK 2026 to 2027 year (from 6 Apr 2026) is read in full.
 - A wallet with more than 500 transactions in the period has only its newest 500 read for SOL moves, and the report says so. A wallet with more than 12,000 trades in one month is not read.
 - The memo transaction has been built and signed in tests, not yet sent from a wallet on mainnet.
 

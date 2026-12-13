@@ -22,6 +22,7 @@ import {
 } from "@owo/core";
 import { suggestWallets } from "@owo/sources";
 import { day, gbp, ngn, ngnRate, qty, short, usd } from "./format";
+import { historyFromText } from "./history";
 
 export type DataKind = "example" | "live";
 export type Country = "NG" | "GB";
@@ -89,6 +90,10 @@ export interface ReportView {
     after: number;
     found: number;
     sales: number;
+    /** Sales at unknown cost with no purchase on record in the history read; never counted as found. */
+    noRecord: number;
+    /** Where the history read starts, for live wallets ("1 Mar 2026"). */
+    historyFrom: string | null;
     gainBefore: string;
     gainAfter: string;
     gainLabel: string;
@@ -229,6 +234,8 @@ function buildNg(input: BuildInput): ReportView {
       after: fc.group.unknownCostSales,
       found: fc.singleWallet.unknownCostSales - fc.group.unknownCostSales,
       sales: fc.group.sales,
+      noRecord: fc.group.noRecordSales,
+      historyFrom: input.kind === "live" ? historyFromText() : null,
       gainBefore: usd(fc.singleWallet.gainUsd),
       gainAfter: usd(fc.group.gainUsd),
       gainLabel: "Gain in dollars",
@@ -330,6 +337,8 @@ function buildUk(input: BuildInput): ReportView {
       after,
       found: Math.max(0, before - after),
       sales: uk.rows.length,
+      noRecord: uk.rows.filter((r) => r.disposal.parts.some((p) => p.rule === "no-holding")).length,
+      historyFrom: input.kind === "live" ? historyFromText() : null,
       gainBefore: gbp(netBefore),
       gainAfter: gbp(t.netGbp),
       gainLabel: "Net gain in pounds",

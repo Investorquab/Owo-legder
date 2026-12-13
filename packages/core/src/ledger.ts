@@ -54,6 +54,11 @@ export interface Disposal {
   costUsd: Decimal;
   /** Quantity sold whose cost could not be found. Counted at zero cost in the gain. */
   unknownQty: Decimal;
+  /**
+   * Part of `unknownQty` with no purchase on record at all in the history read, usually coins
+   * bought before that history starts. It stays unknown however many wallets are added.
+   */
+  noRecordQty: Decimal;
   costStatus: CostStatus;
   /** Proceeds minus known cost; null when unpriced. */
   gainUsd: Decimal | null;
@@ -247,6 +252,7 @@ function applySwap(book: FifoBook, reading: Reading, e: SwapEvent): void {
   const known = slices.filter((s) => s.costUsd !== null);
   const costUsd = sum(known.map((s) => s.costUsd as Decimal));
   const unknownQty = sum(slices.filter((s) => s.costUsd === null).map((s) => s.qty));
+  const noRecordQty = sum(slices.filter((s) => s.origin === "none").map((s) => s.qty));
   const costStatus: CostStatus = isDust(unknownQty)
     ? "known"
     : unknownQty.gte(e.sold.amount.minus(D("1e-9")))
@@ -264,6 +270,7 @@ function applySwap(book: FifoBook, reading: Reading, e: SwapEvent): void {
     price: proceeds.price,
     costUsd,
     unknownQty: isDust(unknownQty) ? ZERO : unknownQty,
+    noRecordQty: isDust(noRecordQty) ? ZERO : noRecordQty,
     costStatus,
     gainUsd: proceeds.usd === null ? null : proceeds.usd.minus(costUsd),
     slices,

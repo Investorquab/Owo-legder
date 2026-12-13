@@ -32,4 +32,24 @@ describe("found-cost counter", () => {
     // Group gain: (80 - 50) + (90 - 50) = 70.
     expect(f.group.gainUsd).toBe("70");
   });
+
+  it("keeps sales with no purchase on record apart, and never counts them as found", () => {
+    // Main sends Bot BONK it has no record of buying (bought before the history read), then
+    // Bot sells it. Alone, Bot's sale has unknown cost (received from outside). As one
+    // person it is still unknown: nobody in the group has a purchase on record.
+    const evs = [
+      ...move(MAIN, BOT, "2026-04-01T00:00:00Z", leg(BONK, "40", "40")),
+      swap(BOT, "2026-04-02T00:00:00Z", leg(BONK, "40", "60"), leg(USDC, "60", "60")),
+    ];
+    const wallets: GroupWallet[] = [
+      { address: MAIN, label: "Main", proof: "signed" },
+      { address: BOT, label: "Bot", proof: "signed" },
+    ];
+    const f = foundCost(wallets, evs, inYear);
+    expect(f.singleWallet.unknownCostSales).toBe(1);
+    expect(f.singleWallet.noRecordSales).toBe(0);
+    expect(f.group.unknownCostSales).toBe(1);
+    expect(f.group.noRecordSales).toBe(1);
+    expect(f.steps.map((s) => s.found)).toEqual([0, 0]);
+  });
 });

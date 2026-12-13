@@ -162,6 +162,14 @@ export function Summary({
             {f.after}
           </p>
           <p className="note">Counted at zero cost until you add the wallet that bought them.</p>
+          {f.noRecord > 0 ? (
+            <p className="note">
+              {f.noRecord === 1 ? "1 of them has" : `${f.noRecord} of them have`} no purchase on record
+              {f.historyFrom ? ` since ${f.historyFrom}, where the wallet history starts` : ""}. Adding
+              wallets cannot find that cost, so {f.noRecord === 1 ? "it is" : "they are"} not counted as
+              found.
+            </p>
+          ) : null}
         </Link>
         <Link className="card stat" href={`${base}&show=all#sales`}>
           <p className="k">{f.gainLabel}</p>
