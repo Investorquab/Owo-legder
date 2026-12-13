@@ -170,6 +170,9 @@ export function Sales({ view, show, base }: { view: ReportView; show: Show; base
           {tab("all", "All")}
           {tab("found", "Cost from another wallet")}
           {tab("unknown", "Unknown cost")}
+          <a href={base.replace("/r?", "/r/sales.csv?")} download>
+            Download CSV
+          </a>
         </div>
       </div>
       <div className="card">
