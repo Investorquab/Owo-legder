@@ -13,7 +13,11 @@ export async function checkMemo(rm: unknown, main: string, hash: string): Promis
     let tx = cache.get(rm);
     if (tx === undefined) {
       tx = (await new SolanaRpc(url).transaction(rm)) as unknown as MemoTx | null;
-      if (tx) cache.set(rm, tx);
+      if (tx) {
+        // Bounded: a link can name any transaction, so the cache must not grow without end.
+        if (cache.size >= 500) cache.delete(cache.keys().next().value as string);
+        cache.set(rm, tx);
+      }
     }
     return readMemo(rm, tx ?? null, main, hash);
   } catch {
