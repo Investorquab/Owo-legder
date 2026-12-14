@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { connectWallet } from "../lib/wallet";
 
@@ -15,7 +14,6 @@ export function WriteMemo({
   hash: string;
   signedLink: string;
 }) {
-  const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -30,10 +28,12 @@ export function WriteMemo({
         );
       }
       const sig = await w.writeMemo(hash);
-      router.push(`${signedLink}&rm=${sig}`);
+      // A full page load, not router.push: in testing, the client router fetched the new page after a
+      // wallet call and then dropped it, so the person saw nothing happen. The button stays busy until then.
+      // Staying busy also means a second click cannot pay the fee twice.
+      window.location.assign(`${signedLink}&rm=${sig}`);
     } catch (e) {
       setError(e instanceof Error ? e.message : "The transaction did not finish.");
-    } finally {
       setBusy(false);
     }
   }

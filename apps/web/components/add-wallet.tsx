@@ -1,7 +1,6 @@
 "use client";
 
 import bs58 from "bs58";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { cleanLabel, encodeGroup, type LinkGroup, type LinkWallet, MAX_WALLETS } from "../lib/group-url";
 import { isAddress, ownershipMessage } from "../lib/ownership";
@@ -16,7 +15,6 @@ function withWallet(group: LinkGroup | null, w: LinkWallet): LinkGroup {
 }
 
 export function AddWallet({ group, presetAddress }: { group: LinkGroup | null; presetAddress?: string }) {
-  const router = useRouter();
   const [address, setAddress] = useState(presetAddress ?? "");
   const [label, setLabel] = useState("");
   const [busy, setBusy] = useState(false);
@@ -29,8 +27,10 @@ export function AddWallet({ group, presetAddress }: { group: LinkGroup | null; p
   const shownFor = address.trim() || "(the wallet you connect)";
   const message = ownershipMessage(shownFor, main ?? shownFor);
 
+  // A full page load, not router.push: in testing, the client router fetched the new page after a
+  // wallet call and then dropped it, so the person saw nothing happen. The button stays busy until then.
   function go(next: LinkGroup) {
-    router.push(`/r?g=${encodeGroup(next)}`);
+    window.location.assign(`/r?g=${encodeGroup(next)}`);
   }
 
   async function sign() {
@@ -51,7 +51,6 @@ export function AddWallet({ group, presetAddress }: { group: LinkGroup | null; p
       go(withWallet(group, { a: pk, l: cleanLabel(label, fallbackLabel), s: bs58.encode(sig) }));
     } catch (e) {
       setError(e instanceof Error ? e.message : "Signing did not finish.");
-    } finally {
       setBusy(false);
     }
   }

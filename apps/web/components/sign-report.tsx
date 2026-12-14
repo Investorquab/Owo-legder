@@ -1,7 +1,6 @@
 "use client";
 
 import bs58 from "bs58";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { reportMessageText } from "../lib/report-message";
 import { connectWallet } from "../lib/wallet";
@@ -17,7 +16,6 @@ export function SignReport({
   hash: string;
   base: string;
 }) {
-  const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -32,10 +30,11 @@ export function SignReport({
         );
       }
       const sig = await w.sign(reportMessageText(main, hash));
-      router.push(`${base}&rh=${hash}&rs=${bs58.encode(sig)}`);
+      // A full page load, not router.push: in testing, the client router fetched the new page after a
+      // wallet call and then dropped it, so the person saw nothing happen. The button stays busy until then.
+      window.location.assign(`${base}&rh=${hash}&rs=${bs58.encode(sig)}`);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Signing did not finish.");
-    } finally {
       setBusy(false);
     }
   }
