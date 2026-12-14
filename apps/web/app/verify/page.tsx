@@ -23,7 +23,12 @@ export default async function Verify({ searchParams }: { searchParams: Params })
   if (link) {
     const params = reportParams(link);
     const loaded = params ? await loadInput(params) : null;
-    if (!params || !loaded) {
+    // A group that does not decode is a broken link, not a network problem: retrying cannot help.
+    if (
+      !params ||
+      !loaded ||
+      (!loaded.ok && (loaded.reason === "bad-link" || loaded.reason === "no-group"))
+    ) {
       result = {
         ok: false,
         title: "That is not an Owo Ledger report link",
