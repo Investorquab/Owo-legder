@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Footer, Header } from "../components/chrome";
+import { CoinGeckoCredit, Footer, Header } from "../components/chrome";
 import { landingProof } from "../lib/landing-proof";
 import { buildReport } from "../lib/report";
 import { snapshotRead } from "../lib/sample-trader";
@@ -121,6 +121,7 @@ export default function Landing() {
             <Link className="btn ghost small" href="/r?sample=1&show=found#sales">
               See the {proof.found} sales that found their cost
             </Link>
+            <CoinGeckoCredit />
           </div>
         </section>
 

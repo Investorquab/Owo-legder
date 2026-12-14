@@ -44,7 +44,7 @@ export default function OpenGraphImage() {
         <div style={{ width: 360, height: 6, background: THREAD }} />
       </div>
       <div style={{ display: "flex", fontSize: 28, color: "#4A5A64" }}>
-        Solana wallets · Nigeria 2026 · UK 2026 to 2027 · Data by CoinGecko API
+        Solana wallets · Nigeria 2026 · UK 2026 to 2027 · Powered by CoinGecko API
       </div>
     </div>,
     size,

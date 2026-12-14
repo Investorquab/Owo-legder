@@ -40,6 +40,26 @@ export function Header({ current }: { current?: "report" | "method" | "verify" }
   );
 }
 
+/** CoinGecko's attribution link, with the referral tag their attribution guide suggests. */
+export const COINGECKO_API_URL =
+  "https://www.coingecko.com/en/api/?utm_source=owo-ledger&utm_medium=referral";
+
+/**
+ * The CoinGecko API logo, unchanged from CoinGecko's brand kit, with the words their attribution
+ * guide asks for next to it. It goes right under the data it credits.
+ */
+export function CoinGeckoCredit() {
+  return (
+    <p className="cg-credit">
+      <a href={COINGECKO_API_URL} rel="noopener">
+        <span>Data powered by</span>
+        {/* biome-ignore lint/performance/noImgElement: a static brand file, shown as supplied */}
+        <img src="/brand/coingecko-api.svg" alt="CoinGecko API" width={132} height={24} />
+      </a>
+    </p>
+  );
+}
+
 export function Footer() {
   return (
     <footer className="foot">
@@ -48,8 +68,8 @@ export function Footer() {
           An estimate under the Nigeria, UK and South Africa rules named on the method page, not tax advice.
         </span>
         <span>
-          Data by{" "}
-          <a href="https://www.coingecko.com/en/api" rel="noopener">
+          Powered by{" "}
+          <a href={COINGECKO_API_URL} rel="noopener">
             CoinGecko API
           </a>
           . Naira rates from the Central Bank of Nigeria, pound rates from HMRC, rand rates from SARS.

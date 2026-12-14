@@ -29,7 +29,7 @@ describe("South Africa on the report", () => {
   it("gives the CSV its own header and notes, and the summary both readings", () => {
     const csv = disposalCsv({ kind: "sample", ...s, country: "ZA" });
     const [note, header] = csv.split("\r\n");
-    expect(note).toContain("Not tax advice. Data by CoinGecko API");
+    expect(note).toContain("Not tax advice. Powered by CoinGecko API");
     expect(header).toBe(ZA_CSV_HEADER.join(","));
     const sum = buildSummary({ kind: "sample", ...s, country: "ZA" });
     expect(sum.sections.map((x) => x.title)).toEqual([

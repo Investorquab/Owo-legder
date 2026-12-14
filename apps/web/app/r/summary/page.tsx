@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Footer, Header } from "../../../components/chrome";
+import { CoinGeckoCredit, Footer, Header } from "../../../components/chrome";
 import { CopyLink } from "../../../components/copy-link";
 import { PrintButton } from "../../../components/print-button";
 import { loadInput } from "../../../lib/load";
@@ -76,6 +76,7 @@ export default async function SummaryPage({ searchParams }: { searchParams: Para
                     </dl>
                   </section>
                 ))}
+                <CoinGeckoCredit />
                 <section className="section">
                   <h2>How it was worked out</h2>
                   <ul>

@@ -924,3 +924,26 @@ a {
 .close .ctas {
   justify-content: center;
 }
+
+/* CoinGecko attribution: the brand-kit logo as supplied, next to the data it credits */
+.cg-credit {
+  margin: 12px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+.cg-credit a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: inherit;
+  text-decoration: none;
+  min-height: 44px;
+}
+.cg-credit img {
+  display: block;
+  width: 132px;
+  height: auto;
+}
+.sales .cg-credit {
+  margin: -6px 0 4px;
+}

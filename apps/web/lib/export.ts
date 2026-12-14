@@ -11,7 +11,7 @@ import {
 import { type BuildInput, ngInputs, ukInputs, zaInputs } from "./report";
 
 const NOTE =
-  "Owo Ledger estimate under NRS Information Circular 2026/21 and the Nigeria Tax Act 2025. Not tax advice. Data by CoinGecko API; naira rates from the CBN NFEM table.";
+  "Owo Ledger estimate under NRS Information Circular 2026/21 and the Nigeria Tax Act 2025. Not tax advice. Powered by CoinGecko API (https://www.coingecko.com/en/api/); naira rates from the CBN NFEM table.";
 
 /** Quotes a cell, and stops a spreadsheet from reading text as a formula. */
 export function cell(v: string | number | null | undefined): string {
@@ -57,7 +57,7 @@ export const CSV_HEADER = [
 ];
 
 const UK_NOTE =
-  "Owo Ledger estimate under the HMRC Cryptoassets Manual (same day, 30 day and pool rules) for 6 Apr 2026 to 5 Apr 2027. Not tax advice. Data by CoinGecko API; pound rates from HMRC's monthly exchange rates.";
+  "Owo Ledger estimate under the HMRC Cryptoassets Manual (same day, 30 day and pool rules) for 6 Apr 2026 to 5 Apr 2027. Not tax advice. Powered by CoinGecko API (https://www.coingecko.com/en/api/); pound rates from HMRC's monthly exchange rates.";
 
 export const UK_CSV_HEADER = [
   "date_uk",
@@ -159,7 +159,7 @@ export function disposalCsv(input: BuildInput): string {
 }
 
 const ZA_NOTE =
-  "Owo Ledger estimate under SARS rules for 1 Mar 2026 to 28 Feb 2027 (barter swaps, first in first out). Not tax advice. Data by CoinGecko API; rand at SARS's average rate for the 12 months to November 2026, provisional.";
+  "Owo Ledger estimate under SARS rules for 1 Mar 2026 to 28 Feb 2027 (barter swaps, first in first out). Not tax advice. Powered by CoinGecko API (https://www.coingecko.com/en/api/); rand at SARS's average rate for the 12 months to November 2026, provisional.";
 
 export const ZA_CSV_HEADER = [
   "date_sa",

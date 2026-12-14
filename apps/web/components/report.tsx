@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReportView, RowView, WalletView } from "../lib/report";
+import { CoinGeckoCredit } from "./chrome";
 import { Count } from "./count";
 
 const PROOF_TEXT: Record<WalletView["proof"], string> = {
@@ -293,6 +294,7 @@ export function Sales({ view, show, base }: { view: ReportView; show: Show; base
           <Link href={base.replace("/r?", "/r/summary?")}>Tax summary</Link>
         </div>
       </div>
+      <CoinGeckoCredit />
       <div className="card">
         <div className="row head" aria-hidden="true">
           <span>Date</span>
