@@ -1,0 +1,62 @@
+{
+  "note": "A real Solana mainnet Memo transaction (getTransaction, jsonParsed), recorded 14 Dec 2026, to check the parser reads mainnet's shape.",
+  "signature": "49EiZFRPXiXhCUi7V4SFQPFYW2kfL5Pq9ruLWNZCKgsrQYWqJaCRhYT331MwXMn5jzpifoBLzRJPAV3G5WdSX483",
+  "transaction": {
+    "slot": 481324340,
+    "blockTime": 1797232913,
+    "meta": {
+      "err": null
+    },
+    "transaction": {
+      "message": {
+        "accountKeys": [
+          {
+            "pubkey": "8Znk2M4xGnBDxz8ASs7M6NfGkaTqVxvQEPG6wPSKQSg7",
+            "signer": true,
+            "source": "transaction",
+            "writable": true
+          },
+          {
+            "pubkey": "GXmPBvNq9fwZeYvfUxqRWK2PKW63DChk1oJNTQet951m",
+            "signer": false,
+            "source": "transaction",
+            "writable": true
+          },
+          {
+            "pubkey": "11111111111111111111111111111111",
+            "signer": false,
+            "source": "transaction",
+            "writable": false
+          },
+          {
+            "pubkey": "MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr",
+            "signer": false,
+            "source": "transaction",
+            "writable": false
+          }
+        ],
+        "instructions": [
+          {
+            "parsed": {
+              "info": {
+                "destination": "GXmPBvNq9fwZeYvfUxqRWK2PKW63DChk1oJNTQet951m",
+                "lamports": 20000000,
+                "source": "8Znk2M4xGnBDxz8ASs7M6NfGkaTqVxvQEPG6wPSKQSg7"
+              },
+              "type": "transfer"
+            },
+            "program": "system",
+            "programId": "11111111111111111111111111111111",
+            "stackHeight": 1
+          },
+          {
+            "parsed": "d73b8c62-1dc2-4e34-90de-2483b7f21a6a",
+            "program": "spl-memo",
+            "programId": "MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr",
+            "stackHeight": 1
+          }
+        ]
+      }
+    }
+  }
+}
