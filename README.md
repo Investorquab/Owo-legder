@@ -29,6 +29,7 @@ Built for Superteam's Long Tail hackathon (CoinGecko API x Superteam), Consumer 
 - [How CoinGecko API is used](#how-coingecko-api-is-used)
 - [How Solana is used](#how-solana-is-used)
 - [How the wallet flow was tested](#how-the-wallet-flow-was-tested)
+- [What was built from 1 Dec 2026](#what-was-built-from-1-dec-2026)
 - [The tax rules](#the-tax-rules)
 - [Architecture](#architecture)
 - [Security and privacy](#security-and-privacy)
@@ -69,13 +70,15 @@ The UK has the same problem with different arithmetic: HMRC pools all units of a
 | Download the sales CSV or the one-page summary     | One row per sale with its rule, rate and source; totals match the screen                                                |
 | Sign the report, and optionally write it on Solana | A link anyone can check on `/verify`: the main wallet's signature, the fingerprint and the memo transaction             |
 
-| Nigeria: the found-cost moment                                                   | The same group under the UK pool rules                                                      |
-| -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| ![Nigeria report of the sample trader](docs/screenshots/2-found-cost.png)        | ![UK report of the sample trader](docs/screenshots/3-uk-switch.png)                         |
-| **South Africa, both readings of the tax**                                       | **A signed report checked on /verify**                                                      |
-| ![South Africa report of the sample trader](docs/screenshots/5-south-africa.png) | ![Verify page with a signed report and its memo](docs/screenshots/6-verify-test-wallet.png) |
+| Nigeria: the found-cost moment                                            | The same group under the UK pool rules                              |
+| ------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| ![Nigeria report of the sample trader](docs/screenshots/2-found-cost.png) | ![UK report of the sample trader](docs/screenshots/3-uk-switch.png) |
 
-The first three are the sample trader on the dated snapshot of 13 Dec 2026. The verify screen is from the browser test below: a throwaway test wallet, signing a group built from recorded trades, not a real person's report. On a phone, the report fits a 360px screen: [screenshot](docs/screenshots/4-phone-report.png).
+**A signed report checked on /verify**
+
+![Verify page with a signed report and its memo](docs/screenshots/6-verify-test-wallet.png)
+
+The landing page and the two reports are the sample trader on the dated snapshot of 13 Dec 2026. The verify screen is from the browser test below: a throwaway test wallet, signing a group built from recorded trades, not a real person's report. Two more screenshots: [South Africa, both readings of the tax](docs/screenshots/5-south-africa.png) and [the report on a 360px phone](docs/screenshots/4-phone-report.png).
 
 ## The sample trader, in numbers
 
@@ -113,6 +116,10 @@ How far a wallet's cost can be trusted: a wallet is proven when it signs, with i
 
 ## How CoinGecko API is used
 
+<a href="https://www.coingecko.com/en/api/?utm_source=owo-ledger&utm_medium=referral"><img src="docs/brand/coingecko-api.svg" alt="CoinGecko API" height="28"></a>
+
+Data powered by [CoinGecko API](https://www.coingecko.com/en/api/?utm_source=owo-ledger&utm_medium=referral). Every swap, transfer, price and token name in Owo Ledger comes from it.
+
 | Endpoint                                               | Used for                                                                       | Without it                     |
 | ------------------------------------------------------ | ------------------------------------------------------------------------------ | ------------------------------ |
 | `/onchain/networks/solana/wallets/{address}/trades`    | every swap with dollar prices on both legs                                     | no sales to report             |
@@ -120,7 +127,19 @@ How far a wallet's cost can be trusted: a wallet is proven when it signs, with i
 | `/onchain/networks/solana/pools/{pool}/ohlcv/minute`   | pricing a trade that has no dollar price; checking the prices of those that do | long-tail tokens stay unpriced |
 | `/onchain/networks/solana/tokens/multi/{addresses}`    | names, symbols and decimals                                                    | rows show raw mint addresses   |
 
-Calls run on the server with the key from `CG_KEY`, in 30 day windows (six at a time) with cursor paging and backoff on rate limits. Responses are cached in memory for a few hours per wallet and not stored. Every page and export carries "Data by CoinGecko API".
+Calls run on the server with the key from `CG_KEY`, in 30 day windows (six at a time) with cursor paging and backoff on rate limits. Responses are cached in memory for a few hours per wallet and not stored.
+
+**Attribution**, following [CoinGecko's attribution guide](https://brand.coingecko.com/resources/attribution-guide):
+
+| Where                                     | What it shows                                                                                         |
+| ----------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Report, right above the sales list        | "Data powered by" and the CoinGecko API logo, linked to the CoinGecko API page                        |
+| Landing page, under the sample's figures  | the same logo and words                                                                               |
+| One-page tax summary, under its figures   | the same logo and words, so a printed summary keeps it                                                |
+| Footer of every page                      | "Powered by CoinGecko API", linked                                                                    |
+| Sales CSV and summary notes, link preview | "Powered by CoinGecko API" with the address, since a CSV or a preview image cannot carry a link       |
+
+The logo is CoinGecko's own file from their brand kit (`CGAPI-Lockup.svg`, the full-colour version for light backgrounds), copied unchanged to `apps/web/public/brand/`. The links carry the optional referral tag the guide suggests (`utm_source=owo-ledger&utm_medium=referral`). Owo Ledger is not a CoinGecko partner and does not say it is.
 
 ## How Solana is used
 
@@ -140,6 +159,17 @@ No browser wallet extension was available for testing, so the wallet flow was te
 - the country switch, marking a wallet without signing, and the signed report at 360px.
 
 The trades behind that test were recorded CoinGecko responses, and the Solana side was a local stand-in that checks every signature and blockhash with `@solana/web3.js` and answers in mainnet's format; the memo parser is also tested against a real mainnet Memo transaction (`apps/web/test/memo-mainnet.test.ts`). On the live site, connecting, signing and grouping two wallets passed with real CoinGecko reads. The test found three bugs, all fixed: after a wallet action the page could stay unchanged (now a full page load that stays busy, so a fee cannot be paid twice), the footer named two countries, and `/verify` called a broken link a network problem.
+
+## What was built from 1 Dec 2026
+
+Owo Ledger is not an existing project: nothing of it existed before the hackathon. The first commit is 13 Dec 2026 02:40 UTC (`git log --reverse`), and every commit in this repository was made after 1 Dec 2026. All of it was built in the hackathon window:
+
+| Day       | Built                                                                                                                                                                                                                                                                                                                                                           |
+| --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 13 Dec    | The engine (one person across many wallets, first in first out across all lots); the Nigeria 2026 and UK 2026 to 2027 packs with CBN and HMRC rate tables; the CoinGecko client (30 day windows, paging, backoff, minute-candle pricing) and Solana RPC reader; the web app (landing, report, method, sales CSV, one-page summary, signed report, `/verify`, memo transaction); the internal audit and its five fixes; the sample trader from real wallets; the South Africa 2026 to 2027 pack; deploy to Vercel |
+| 14 Dec    | The wallet flow tested end to end in Chrome and its fixes; the memo reader checked against real mainnet transactions; the CBN table re-read; the README, screenshots and licence; CoinGecko attribution with their logo on every page that shows data                                                                                                          |
+
+Every step is its own commit; `git log` lists them in order.
 
 ## The tax rules
 
@@ -217,6 +247,7 @@ apps/web/            Next.js app: pages, server routes, components, tests
 packages/core/       engine, packs, rate tables and their sources
 packages/sources/    CoinGecko and Solana RPC clients, recorded fixtures
 docs/screenshots/    screenshots used in this README
+docs/brand/          the CoinGecko API logo, as supplied in their brand kit
 ```
 
 ## Limitations
@@ -234,7 +265,7 @@ docs/screenshots/    screenshots used in this README
 
 ## Credits and licence
 
-- Data by [CoinGecko API](https://www.coingecko.com/en/api).
+- Data powered by [CoinGecko API](https://www.coingecko.com/en/api/?utm_source=owo-ledger&utm_medium=referral); logo from the [CoinGecko brand kit](https://brand.coingecko.com/resources/brand-kit), used as supplied.
 - Rates: Central Bank of Nigeria NFEM official rate; HMRC monthly exchange rates; SARS average exchange rates.
 - Libraries: Next.js, React, decimal.js, tweetnacl, bs58, @solana/web3.js, Biome, Vitest.
 - Font: Schibsted Grotesk (SIL Open Font License), through Fontsource.
