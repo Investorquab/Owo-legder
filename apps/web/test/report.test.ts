@@ -27,7 +27,7 @@ describe("example report", () => {
   });
 });
 
-describe("example figures quoted in the README", () => {
+describe("the made-up example trader", () => {
   it("reads 50 sales at unknown cost one wallet at a time and 4 as one person (Nigeria)", () => {
     const v = buildReport({ kind: "example", ...exampleTrader() });
     expect([v.found.before, v.found.after]).toEqual([50, 4]);
