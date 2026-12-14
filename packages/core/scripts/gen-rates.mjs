@@ -13,7 +13,7 @@ const tables = [
       id: "cbn-nfem-usdngn",
       pair: "NGN per USD",
       source: "CBN NFEM rate, cbn.gov.ng exchange rates page",
-      retrieved: "2026-12-13",
+      retrieved: "2026-12-14",
     },
   },
   {
