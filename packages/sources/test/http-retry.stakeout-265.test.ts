@@ -42,7 +42,11 @@ describe("retry waits when the server gives no usable Retry-After", () => {
   it("getJson falls back to exponential backoff when Retry-After is 0", async () => {
     const sleeps: number[] = [];
     await getJson(
-      scripted([{ status: 429, headers: { "retry-after": "0" } }, { status: 429, headers: { "retry-after": "0" } }, { status: 200 }]),
+      scripted([
+        { status: 429, headers: { "retry-after": "0" } },
+        { status: 429, headers: { "retry-after": "0" } },
+        { status: 200 },
+      ]),
       "https://x/y",
       {},
       retryRecording(sleeps),

@@ -45,7 +45,11 @@ const transfer = {
 describe("checkTradePrices selection", () => {
   it("checks only the qualifying swap and leaves every excluded event without a priceCheck", async () => {
     const poolMinuteCandles = vi.fn(async (_network: string, _pool: string, _opts: unknown) => ({
-      data: { attributes: { ohlcv_list: [[minute, 1, 1.1, 0.9, 1, 100] as [number, number, number, number, number, number]] } },
+      data: {
+        attributes: {
+          ohlcv_list: [[minute, 1, 1.1, 0.9, 1, 100] as [number, number, number, number, number, number]],
+        },
+      },
     }));
     const cg = { poolMinuteCandles } as unknown as CoinGecko;
 

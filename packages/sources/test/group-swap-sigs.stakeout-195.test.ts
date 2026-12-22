@@ -38,8 +38,6 @@ describe("wallet suggestions exclude pool legs per signature", () => {
   });
 
   it("counts only the non-swap transfers, not the swap-sig transfer", () => {
-    expect(suggestWallets(group, events, 2)).toEqual([
-      { address: OUTSIDE, count: 2, sent: 1, received: 1 },
-    ]);
+    expect(suggestWallets(group, events, 2)).toEqual([{ address: OUTSIDE, count: 2, sent: 1, received: 1 }]);
   });
 });

@@ -10,7 +10,7 @@ const MINUTE = 1767348000;
 
 /** A CoinGecko stand-in whose only used method returns one candle that every trade check would sit inside. */
 function candleCg() {
-  const poolMinuteCandles = vi.fn(async () => ({
+  const poolMinuteCandles = vi.fn(async (..._args: unknown[]) => ({
     data: { attributes: { ohlcv_list: [[MINUTE, 1, 1.1, 0.9, 1, 100]] } },
   }));
   return { cg: { poolMinuteCandles } as unknown as CoinGecko, poolMinuteCandles };

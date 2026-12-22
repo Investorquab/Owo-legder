@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { defaultRetry, getJson, HttpError, type Fetch } from "../src/http";
+import { defaultRetry, type Fetch, getJson, HttpError } from "../src/http";
 
 const URL = "https://api.example.test/v1/price";
 

@@ -6,7 +6,12 @@ import { fillSwapPrices } from "../src/pricing";
 const MAIN = "MainWa11et1111111111111111111111111111111111";
 const BONK = "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263";
 
-const swap = (id: string, pool: string | undefined, soldUsd: string | null, boughtUsd: string | null): SwapEvent =>
+const swap = (
+  id: string,
+  pool: string | undefined,
+  soldUsd: string | null,
+  boughtUsd: string | null,
+): SwapEvent =>
   ({
     kind: "swap",
     id,

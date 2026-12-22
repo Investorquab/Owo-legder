@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { CoinGecko } from "../src/coingecko";
 import { fetchWallet } from "../src/group";
-import type { ParsedTransaction, SolanaRpc, SignatureInfo } from "../src/rpc";
+import type { ParsedTransaction, SignatureInfo, SolanaRpc } from "../src/rpc";
 import { type StandIn, standIn } from "./stand-in";
 
 const W = "7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU";
@@ -65,7 +65,9 @@ describe("SOL moves over RPC", () => {
     expect(raw.sol).toHaveLength(3);
     expect(raw.sol.map((e) => e.sig)).toEqual(["s0", "s1", "s2"]);
     expect(raw.sol.map((e) => Number(e.leg.amount.toString()))).toEqual([1, 2, 3]);
-    expect(raw.sol.every((e) => e.kind === "transfer" && e.direction === "out" && e.counterparty === DEST)).toBe(true);
+    expect(
+      raw.sol.every((e) => e.kind === "transfer" && e.direction === "out" && e.counterparty === DEST),
+    ).toBe(true);
     expect(raw.solComplete).toBe(false);
   });
 });

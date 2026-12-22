@@ -15,7 +15,11 @@ function stubCg() {
   return { cg: { poolMinuteCandles } as unknown as CoinGecko, poolMinuteCandles };
 }
 
-function swap(id: string, overrides: Partial<SwapEvent> = {}, sold: Partial<SwapEvent["sold"]> = {}): SwapEvent {
+function swap(
+  id: string,
+  overrides: Partial<SwapEvent> = {},
+  sold: Partial<SwapEvent["sold"]> = {},
+): SwapEvent {
   return {
     kind: "swap",
     id,

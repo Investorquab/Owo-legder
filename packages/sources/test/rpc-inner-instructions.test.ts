@@ -15,7 +15,13 @@ function cpiTx(inner: InnerGroups): ParsedTransaction {
       signatures: ["innerSig"],
       message: {
         // A token-program instruction at top level; it is not a system transfer.
-        instructions: [{ program: "spl-token", programId: "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA", parsed: { type: "transfer", info: {} } }],
+        instructions: [
+          {
+            program: "spl-token",
+            programId: "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+            parsed: { type: "transfer", info: {} },
+          },
+        ],
       },
     },
   };

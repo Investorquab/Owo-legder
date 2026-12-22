@@ -33,7 +33,10 @@ describe("wallet suggestion order", () => {
     expect(result.map((s) => s.address)).toEqual(["B", "C", "A"]);
     expect(result.map((s) => s.count)).toEqual([5, 4, 3]);
     for (let i = 1; i < result.length; i++) {
-      expect(result[i - 1]!.count).toBeGreaterThanOrEqual(result[i]!.count);
+      const prev = result[i - 1];
+      const cur = result[i];
+      if (!prev || !cur) throw new Error("expected adjacent suggestions");
+      expect(prev.count).toBeGreaterThanOrEqual(cur.count);
     }
   });
 });

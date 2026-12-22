@@ -45,9 +45,7 @@ function swapsOf(trades: CgTrade[]): SwapEvent[] {
 }
 
 const candleRoute = (url: URL) =>
-  url.pathname.includes("/ohlcv/minute")
-    ? { json: fixture("ohlcv.json") }
-    : { status: 404, json: {} };
+  url.pathname.includes("/ohlcv/minute") ? { json: fixture("ohlcv.json") } : { status: 404, json: {} };
 
 describe("anomalous trades are priced from the pool's candle", () => {
   it("uses the candle price on both legs when a trade is flagged anomalous, even with a reported price", async () => {

@@ -1,7 +1,7 @@
 // fetchWallet must pass the SOL signature window to RPC in unix seconds, not milliseconds.
 import { afterEach, describe, expect, it } from "vitest";
-import { fetchWallet } from "../src/group";
 import { CoinGecko } from "../src/coingecko";
+import { fetchWallet } from "../src/group";
 import type { SolanaRpc } from "../src/rpc";
 import { type StandIn, standIn } from "./stand-in";
 

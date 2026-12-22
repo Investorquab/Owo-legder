@@ -16,12 +16,7 @@ describe("getJson retries server errors", () => {
     server = await standIn(() =>
       ++n === 1 ? { status: 500, json: { error: "boom" } } : { json: { ok: true, value: 42 } },
     );
-    const result = await getJson<{ ok: boolean; value: number }>(
-      fetch,
-      `${server.url}/data`,
-      {},
-      noWait,
-    );
+    const result = await getJson<{ ok: boolean; value: number }>(fetch, `${server.url}/data`, {}, noWait);
     expect(result).toEqual({ ok: true, value: 42 });
     expect(server.hits).toHaveLength(2);
   });

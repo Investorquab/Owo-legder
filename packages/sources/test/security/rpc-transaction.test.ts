@@ -1,7 +1,7 @@
 // SolanaRpc.transaction must return the parsed transaction the node sends back, and must
 // request it with the jsonParsed encoding at confirmed commitment.
 import { afterEach, describe, expect, it } from "vitest";
-import { SolanaRpc, type ParsedTransaction } from "../../src";
+import { type ParsedTransaction, SolanaRpc } from "../../src";
 import { type StandIn, standIn } from "../stand-in";
 
 const noWait = { retries: 0, baseDelayMs: 1, sleep: async () => {} };

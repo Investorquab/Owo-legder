@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import type { CgTrade, CgTransfer } from "../src/coingecko";
 import { walletEvents } from "../src/normalize";
 

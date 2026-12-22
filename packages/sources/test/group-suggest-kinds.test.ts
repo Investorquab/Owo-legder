@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
 import type { ChainEvent, GroupWallet } from "@owo/core";
+import { describe, expect, it } from "vitest";
 import { suggestWallets } from "../src/group";
 
 const MAIN = "MainWa11et1111111111111111111111111111111111";

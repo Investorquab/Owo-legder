@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { CoinGecko, type Candle } from "../src/coingecko";
+import { type Candle, CoinGecko } from "../src/coingecko";
 import { noMarketEvidence } from "../src/pricing";
 import { type StandIn, standIn } from "./stand-in";
 

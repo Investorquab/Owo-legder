@@ -15,7 +15,12 @@ afterEach(async () => {
   server = undefined;
 });
 
-function systemTransfer(sig: string, source: string, destination: string, lamports: string): ParsedTransaction {
+function systemTransfer(
+  sig: string,
+  source: string,
+  destination: string,
+  lamports: string,
+): ParsedTransaction {
   return {
     blockTime: 1_000_000,
     meta: { err: null, innerInstructions: [] },
@@ -65,9 +70,19 @@ describe("SOL moves read for a wallet", () => {
     expect(requested).toEqual(["sigB", "sigC"]);
     // One entry per read signature, with the expected amount and counterparty.
     expect(raw.sol).toHaveLength(2);
-    expect(raw.sol[0]).toMatchObject({ kind: "transfer", sig: "sigB", direction: "out", counterparty: OUT_TO });
+    expect(raw.sol[0]).toMatchObject({
+      kind: "transfer",
+      sig: "sigB",
+      direction: "out",
+      counterparty: OUT_TO,
+    });
     expect(String(raw.sol[0]?.leg.amount)).toBe("2");
-    expect(raw.sol[1]).toMatchObject({ kind: "transfer", sig: "sigC", direction: "in", counterparty: IN_FROM });
+    expect(raw.sol[1]).toMatchObject({
+      kind: "transfer",
+      sig: "sigC",
+      direction: "in",
+      counterparty: IN_FROM,
+    });
     expect(String(raw.sol[1]?.leg.amount)).toBe("0.5");
     // Three non-trade signatures exist and only two were read, so the read is marked incomplete.
     expect(raw.solComplete).toBe(false);

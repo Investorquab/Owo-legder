@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { CoinGecko, type CgTransfer, isoMinute } from "../src/coingecko";
+import { type CgTransfer, CoinGecko, isoMinute } from "../src/coingecko";
 import { type StandIn, standIn } from "./stand-in";
 
 const MAIN = "MainWa11et1111111111111111111111111111111111";

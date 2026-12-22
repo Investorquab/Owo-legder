@@ -10,7 +10,11 @@ describe("trade price check against the pool's minute candle", () => {
   it("asks the pool's minute candle for the minute after the trade, with the sold token", async () => {
     const minute = 1767348000;
     const poolMinuteCandles = vi.fn(async () => ({
-      data: { attributes: { ohlcv_list: [[minute, 1, 1.1, 0.9, 1, 100]] as [number, number, number, number, number, number][] } },
+      data: {
+        attributes: {
+          ohlcv_list: [[minute, 1, 1.1, 0.9, 1, 100]] as [number, number, number, number, number, number][],
+        },
+      },
     }));
     const cg = { poolMinuteCandles } as unknown as CoinGecko;
     const swap = {

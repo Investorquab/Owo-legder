@@ -64,9 +64,11 @@ describe("RPC SOL duplicate filter", () => {
     expect(ids).toContain(`${SIG}:usdc:1`);
     expect(ids).toContain("otherSig:sol:0");
     expect(ids).not.toContain(`${SIG}:sol:0`);
-    expect(events.filter((e) => e.sig === SIG && e.kind === "transfer" && e.leg.mint === SOL_MINT)).toHaveLength(
+    expect(
+      events.filter((e) => e.sig === SIG && e.kind === "transfer" && e.leg.mint === SOL_MINT),
+    ).toHaveLength(1);
+    expect(events.filter((e) => e.sig === SIG && e.kind === "transfer" && e.leg.mint === USDC)).toHaveLength(
       1,
     );
-    expect(events.filter((e) => e.sig === SIG && e.kind === "transfer" && e.leg.mint === USDC)).toHaveLength(1);
   });
 });

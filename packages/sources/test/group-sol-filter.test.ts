@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { CgTrade, CoinGecko } from "../src/coingecko";
 import { fetchWallet } from "../src/group";
-import type { SolanaRpc, SignatureInfo } from "../src/rpc";
+import type { SignatureInfo, SolanaRpc } from "../src/rpc";
 
 const W = "7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU";
 const FROM_MS = 0;

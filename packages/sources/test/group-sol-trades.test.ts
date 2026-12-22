@@ -1,9 +1,9 @@
 // A trade's own transaction is already read through CoinGecko, so SOL reads must skip it
 // and must not count it against the SOL cap.
 import { afterEach, describe, expect, it } from "vitest";
-import type { ParsedTransaction, SignatureInfo, SolanaRpc } from "../src/rpc";
 import { CoinGecko } from "../src/coingecko";
 import { fetchWallet } from "../src/group";
+import type { ParsedTransaction, SignatureInfo, SolanaRpc } from "../src/rpc";
 import { type StandIn, standIn } from "./stand-in";
 
 const W = "7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU";

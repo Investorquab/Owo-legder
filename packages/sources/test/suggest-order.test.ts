@@ -36,7 +36,10 @@ describe("wallet suggestions ordering", () => {
       { address: "AddrA", count: 3, sent: 3, received: 0 },
     ]);
     for (let i = 1; i < result.length; i++) {
-      expect(result[i - 1].count).toBeGreaterThanOrEqual(result[i].count);
+      const prev = result[i - 1];
+      const cur = result[i];
+      if (!prev || !cur) throw new Error("expected adjacent suggestions");
+      expect(prev.count).toBeGreaterThanOrEqual(cur.count);
     }
   });
 });

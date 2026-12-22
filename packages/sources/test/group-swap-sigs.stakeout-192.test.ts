@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
 import type { ChainEvent } from "@owo/core";
+import { describe, expect, it } from "vitest";
 import { suggestWallets } from "../src/group";
 
 const MAIN = "MainWa11et1111111111111111111111111111111111";
@@ -14,7 +14,12 @@ const leg = {
   price: { kind: "missing" as const },
 };
 
-const transfer = (counterparty: string, sig: string, i: number, direction: "in" | "out" = "out"): ChainEvent => ({
+const transfer = (
+  counterparty: string,
+  sig: string,
+  i: number,
+  direction: "in" | "out" = "out",
+): ChainEvent => ({
   kind: "transfer",
   id: `${sig}-${i}`,
   sig,
@@ -50,8 +55,6 @@ describe("wallet suggestions with swap signatures", () => {
       transfer("Often", "C2", 6),
       transfer("Often", "C3", 7, "in"),
     ];
-    expect(suggestWallets(WALLET, events)).toEqual([
-      { address: "Often", count: 3, sent: 2, received: 1 },
-    ]);
+    expect(suggestWallets(WALLET, events)).toEqual([{ address: "Often", count: 3, sent: 2, received: 1 }]);
   });
 });

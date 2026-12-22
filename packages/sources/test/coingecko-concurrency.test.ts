@@ -31,7 +31,9 @@ function measuredFetch(base: Fetch): { fetch: Fetch; peak: () => number } {
   };
 }
 
-async function readWindows(config: Partial<CoinGeckoConfig>): Promise<{ rows: number; peak: number; windows: number }> {
+async function readWindows(
+  config: Partial<CoinGeckoConfig>,
+): Promise<{ rows: number; peak: number; windows: number }> {
   server = await standIn((url) => ({
     json: { data: [{ id: url.searchParams.get("from") ?? "", type: "trade", attributes: {} }] },
   }));

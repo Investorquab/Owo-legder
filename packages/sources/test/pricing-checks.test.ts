@@ -70,9 +70,7 @@ describe("checkTradePrices candidate selection", () => {
     ] as unknown as ChainEvent[];
 
     const out = await checkTradePrices(cg, "solana", events);
-    const byId = new Map(
-      out.map((e) => [e.id, e] as const),
-    );
+    const byId = new Map(out.map((e) => [e.id, e] as const));
 
     const valid = byId.get("valid");
     expect(valid?.kind === "swap" ? valid.priceCheck?.inside : undefined).toBe(true);

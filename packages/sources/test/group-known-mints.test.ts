@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { CoinGecko, type CgTrade } from "../src/coingecko";
+import { type CgTrade, CoinGecko } from "../src/coingecko";
 import { eventsFor, type RawWallet } from "../src/group";
 import type { TokenBook } from "../src/normalize";
 
@@ -39,9 +39,7 @@ describe("token names for a group", () => {
         is_anomalous: false,
       },
     };
-    const raw: RawWallet[] = [
-      { address: MAIN, trades: [trade], transfers: [], sol: [], solComplete: true },
-    ];
+    const raw: RawWallet[] = [{ address: MAIN, trades: [trade], transfers: [], sol: [], solComplete: true }];
 
     const events = await eventsFor(cg, raw, "solana", book);
 

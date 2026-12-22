@@ -61,6 +61,8 @@ describe("checkTradePrices candidate selection", () => {
     // Exactly one candle lookup, and it is for the valid swap's pool and token.
     expect(calls).toHaveLength(1);
     expect(calls[0]?.[1]).toBe("PoolX");
-    expect((calls[0]?.[2] as { token?: string }).token).toBe(BONK);
+    const candleCall = calls[0];
+    if (!candleCall) throw new Error("expected one candle call");
+    expect((candleCall[2] as { token?: string }).token).toBe(BONK);
   });
 });

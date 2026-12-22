@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type Fetch } from "../src/http";
+import type { Fetch } from "../src/http";
 import { SolanaRpc } from "../src/rpc";
 
 const noWait = { retries: 0, baseDelayMs: 1, sleep: async () => {} };

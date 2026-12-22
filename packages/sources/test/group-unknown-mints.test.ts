@@ -42,9 +42,7 @@ describe("token lookups in eventsFor", () => {
         price_to_in_usd: "0.01",
       },
     };
-    const raw: RawWallet[] = [
-      { address: MAIN, trades: [trade], transfers: [], sol: [], solComplete: true },
-    ];
+    const raw: RawWallet[] = [{ address: MAIN, trades: [trade], transfers: [], sol: [], solComplete: true }];
     const book: TokenBook = new Map([[USDC, { symbol: "USDC", decimals: 6 }]]);
 
     const events = await eventsFor(cg, raw, "solana", book);

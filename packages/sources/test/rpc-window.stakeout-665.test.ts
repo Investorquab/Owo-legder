@@ -41,12 +41,7 @@ describe("signaturesUpTo window limit", () => {
   });
 
   it("returns exactly the first limit entries and complete=false when the window holds more", async () => {
-    const rpc = await rpcWithPage([
-      ok("s5", 390),
-      ok("s4", 350),
-      ok("s3", 300),
-      ok("s2", 100),
-    ]);
+    const rpc = await rpcWithPage([ok("s5", 390), ok("s4", 350), ok("s3", 300), ok("s2", 100)]);
     const r = await rpc.signaturesUpTo(MAIN, 150, 400, 2);
     expect(r.complete).toBe(false);
     expect(r.list).toHaveLength(2);

@@ -22,12 +22,7 @@ describe("wallet suggestions counting both directions", () => {
         price: { kind: "missing" as const },
       },
     });
-    const events = [
-      tr("Both", "out", 1),
-      tr("Both", "out", 2),
-      tr("Both", "in", 3),
-      tr("Both", "in", 4),
-    ];
+    const events = [tr("Both", "out", 1), tr("Both", "out", 2), tr("Both", "in", 3), tr("Both", "in", 4)];
     const result = suggestWallets([{ address: MAIN, label: "Main", proof: "signed" }], events, 3);
     expect(result.map((s) => s.address)).toEqual(["Both"]);
     expect(result[0]?.count).toBe(4);

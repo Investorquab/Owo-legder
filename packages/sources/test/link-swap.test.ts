@@ -50,10 +50,7 @@ const sentBySwap = (events: ChainEvent[]) => events.filter((e) => e.id.endsWith(
 
 describe("linkSwapDeliveries leaves non-delivery events alone", () => {
   it("passes an outgoing transfer through unchanged when its sig matches a group swap", () => {
-    const events: ChainEvent[] = [
-      swap(A, "S1", OTHER, MINT),
-      transfer(B, "S1", "out", OUTSIDE, MINT),
-    ];
+    const events: ChainEvent[] = [swap(A, "S1", OTHER, MINT), transfer(B, "S1", "out", OUTSIDE, MINT)];
     const out = linkSwapDeliveries(events, group);
     expect(out).toEqual(events);
     expect(sentBySwap(out)).toHaveLength(0);

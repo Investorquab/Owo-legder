@@ -15,7 +15,10 @@ describe("solTransfers skips transactions that failed or lack a block time", () 
     const tx = base();
     expect(tx.blockTime).not.toBeNull();
     expect(tx.meta).not.toBeNull();
-    tx.meta = { ...(tx.meta as NonNullable<ParsedTransaction["meta"]>), err: { InstructionError: [0, "Custom"] } };
+    tx.meta = {
+      ...(tx.meta as NonNullable<ParsedTransaction["meta"]>),
+      err: { InstructionError: [0, "Custom"] },
+    };
     expect(solTransfers(MAIN, tx)).toEqual([]);
   });
 

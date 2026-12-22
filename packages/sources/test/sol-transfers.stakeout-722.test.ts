@@ -12,7 +12,9 @@ function systemTransfer(source: string, destination: string, lamports: string) {
   };
 }
 
-function txWith(instructions: ParsedTransaction["transaction"]["message"]["instructions"]): ParsedTransaction {
+function txWith(
+  instructions: ParsedTransaction["transaction"]["message"]["instructions"],
+): ParsedTransaction {
   return {
     blockTime: 1767348000,
     meta: { err: null, innerInstructions: [] },

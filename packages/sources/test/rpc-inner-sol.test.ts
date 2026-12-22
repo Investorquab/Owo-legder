@@ -15,12 +15,24 @@ function txWithInnerOnlyTransfers(): ParsedTransaction {
       innerInstructions: [
         {
           instructions: [
-            { program: "system", parsed: { type: "transfer", info: { source: WALLET, destination: PEER, lamports: 2_500_000_000 } } },
+            {
+              program: "system",
+              parsed: {
+                type: "transfer",
+                info: { source: WALLET, destination: PEER, lamports: 2_500_000_000 },
+              },
+            },
           ],
         },
         {
           instructions: [
-            { program: "system", parsed: { type: "transfer", info: { source: PEER, destination: WALLET, lamports: 1_000_000_000 } } },
+            {
+              program: "system",
+              parsed: {
+                type: "transfer",
+                info: { source: PEER, destination: WALLET, lamports: 1_000_000_000 },
+              },
+            },
           ],
         },
       ],

@@ -22,7 +22,10 @@ describe("trade price checks select only trade swaps with a pool", () => {
     }));
     const cg = new CoinGecko({ apiKey: "k", plan: "pro", baseUrl: server.url, retry: noWait });
 
-    const leg = (usd: string, price: { kind: "trade"; ref: string } | { kind: "candle"; pool: string; minute: number }) => ({
+    const leg = (
+      usd: string,
+      price: { kind: "trade"; ref: string } | { kind: "candle"; pool: string; minute: number },
+    ) => ({
       mint: BONK,
       symbol: "BONK",
       amount: D(10),
@@ -38,7 +41,12 @@ describe("trade price checks select only trade swaps with a pool", () => {
       sig: "valid",
       pool: "PoolX",
       sold: leg("10.5", { kind: "trade", ref: "valid" }),
-      bought: { ...leg("10.5", { kind: "trade", ref: "valid" }), mint: SOL_MINT, symbol: "SOL", amount: D(1) },
+      bought: {
+        ...leg("10.5", { kind: "trade", ref: "valid" }),
+        mint: SOL_MINT,
+        symbol: "SOL",
+        amount: D(1),
+      },
     };
     // A swap with no pool: must not be checked.
     const noPool = {
@@ -47,7 +55,12 @@ describe("trade price checks select only trade swaps with a pool", () => {
       sig: "noPool",
       pool: null,
       sold: leg("10.5", { kind: "trade", ref: "noPool" }),
-      bought: { ...leg("10.5", { kind: "trade", ref: "noPool" }), mint: SOL_MINT, symbol: "SOL", amount: D(1) },
+      bought: {
+        ...leg("10.5", { kind: "trade", ref: "noPool" }),
+        mint: SOL_MINT,
+        symbol: "SOL",
+        amount: D(1),
+      },
     };
     // A swap whose sold price is not a trade price: must not be checked.
     const notTrade = {
@@ -56,7 +69,12 @@ describe("trade price checks select only trade swaps with a pool", () => {
       sig: "notTrade",
       pool: "PoolX",
       sold: leg("10.5", { kind: "candle", pool: "PoolX", minute }),
-      bought: { ...leg("10.5", { kind: "candle", pool: "PoolX", minute }), mint: SOL_MINT, symbol: "SOL", amount: D(1) },
+      bought: {
+        ...leg("10.5", { kind: "candle", pool: "PoolX", minute }),
+        mint: SOL_MINT,
+        symbol: "SOL",
+        amount: D(1),
+      },
     };
     // A transfer has no sold field: must be passed through untouched.
     const transfer = {

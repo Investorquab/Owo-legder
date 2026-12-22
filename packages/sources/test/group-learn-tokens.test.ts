@@ -1,9 +1,9 @@
+import { afterEach, describe, expect, it } from "vitest";
 import type { CgTrade, CgTransfer } from "../src/coingecko";
 import { CoinGecko } from "../src/coingecko";
 import { eventsFor, type RawWallet } from "../src/group";
 import type { TokenBook } from "../src/normalize";
 import { type StandIn, standIn } from "./stand-in";
-import { afterEach, describe, expect, it } from "vitest";
 
 const MAIN = "MainWa11et1111111111111111111111111111111111";
 // Mint known only from a transfer row: its symbol and decimals must come from there.

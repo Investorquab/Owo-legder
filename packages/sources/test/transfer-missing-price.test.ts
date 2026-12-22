@@ -27,7 +27,7 @@ const plainTransfer: CgTransfer = {
 };
 
 describe("plain transfers carry an explicit missing price", () => {
-  it("gives a transfer with no swap in its transaction a price of exactly { kind: \"missing\" }", () => {
+  it('gives a transfer with no swap in its transaction a price of exactly { kind: "missing" }', () => {
     const events = transfersToEvents(WALLET, [plainTransfer], new Set(), new Map());
     expect(events).toHaveLength(1);
     const e = events[0];

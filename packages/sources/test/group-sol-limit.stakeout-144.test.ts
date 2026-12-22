@@ -15,7 +15,7 @@ describe("fetchWallet SOL move limit", () => {
     }));
     const rpc = {
       signaturesUpTo: vi.fn(async () => ({ list, complete: true })),
-      transaction: vi.fn(async () => null),
+      transaction: vi.fn(async (_sig: string) => null),
     };
     const cg = {
       walletTrades: async () => [],

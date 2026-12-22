@@ -6,7 +6,13 @@ const POOL = "PoolWa11et11111111111111111111111111111111";
 const PERSON = "PersonWa11et1111111111111111111111111111111";
 const USDC = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
 
-const leg = { mint: USDC, symbol: "USDC", amount: {} as never, usd: null, price: { kind: "missing" as const } };
+const leg = {
+  mint: USDC,
+  symbol: "USDC",
+  amount: {} as never,
+  usd: null,
+  price: { kind: "missing" as const },
+};
 
 const swap = (sig: string) => ({
   kind: "swap" as const,

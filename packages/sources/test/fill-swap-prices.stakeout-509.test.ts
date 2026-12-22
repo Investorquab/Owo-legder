@@ -47,7 +47,7 @@ describe("pricing a swap leg with no trade price", () => {
     };
 
     const [out] = await fillSwapPrices(cg, "solana", [swap]);
-    if (!out || out.kind !== "swap") throw new Error("expected a swap back");
+    if (out?.kind !== "swap") throw new Error("expected a swap back");
 
     // Bought leg priced from the candle: 1000 units x 0.00004 USD.
     expect(out.bought.usd?.toString()).toBe("0.04");

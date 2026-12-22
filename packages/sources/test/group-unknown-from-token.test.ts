@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { CoinGecko, type CgTrade } from "../src/coingecko";
+import { type CgTrade, CoinGecko } from "../src/coingecko";
 import { eventsFor } from "../src/group";
 import type { TokenBook } from "../src/normalize";
 import { type StandIn, standIn } from "./stand-in";

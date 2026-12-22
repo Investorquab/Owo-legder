@@ -5,7 +5,13 @@ const MAIN = "MainWa11et1111111111111111111111111111111111";
 const POOL = "Pool1111111111111111111111111111111111111111";
 const USDC = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
 
-const leg = { mint: USDC, symbol: "USDC", amount: {} as never, usd: null, price: { kind: "missing" as const } };
+const leg = {
+  mint: USDC,
+  symbol: "USDC",
+  amount: {} as never,
+  usd: null,
+  price: { kind: "missing" as const },
+};
 
 const transfer = (counterparty: string, sig: string, i: number) => ({
   kind: "transfer" as const,

@@ -4,7 +4,12 @@ import { learnTokens, NATIVE_SOL, type TokenBook } from "../src/normalize";
 
 const TOKEN = "TokenMint1111111111111111111111111111111111";
 
-function transfer(token_address: string, symbol: string | null, decimals: number | null, id = "t"): CgTransfer {
+function transfer(
+  token_address: string,
+  symbol: string | null,
+  decimals: number | null,
+  id = "t",
+): CgTransfer {
   return {
     id,
     type: "transfer",

@@ -109,14 +109,25 @@ describe("in-group delivery links", () => {
     expect(receipt?.kind === "transfer" && receipt.counterparty).toBe(A);
 
     const send = events.find((e) => e.id === "b-in:sent-by-swap");
-    expect(send).toMatchObject({ kind: "transfer", wallet: A, direction: "out", counterparty: B, sig: "SIG1" });
+    expect(send).toMatchObject({
+      kind: "transfer",
+      wallet: A,
+      direction: "out",
+      counterparty: B,
+      sig: "SIG1",
+    });
     expect(send?.kind === "transfer" && send.leg.mint).toBe(BONK);
     expect(server?.hits).toHaveLength(0);
   });
 
   it("does not link a receipt whose sender is outside the group", async () => {
     const cg = await noNetwork();
-    const events = await eventsFor(cg, [wallet(A, [swapByA], []), wallet(B, [], [fromOutside])], "solana", book());
+    const events = await eventsFor(
+      cg,
+      [wallet(A, [swapByA], []), wallet(B, [], [fromOutside])],
+      "solana",
+      book(),
+    );
 
     const receipt = events.find((e) => e.id === "b-ext");
     expect(receipt?.kind === "transfer" && receipt.counterparty).toBe(OUTSIDE);

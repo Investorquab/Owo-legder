@@ -9,7 +9,13 @@ const MINT = "Mint1111111111111111111111111111111111111111";
 const SIG = "sig-shared-1";
 const group: ReadonlySet<string> = new Set([A, B]);
 
-function transfer(id: string, wallet: string, direction: "in" | "out", counterparty: string, sig = SIG): TransferEvent {
+function transfer(
+  id: string,
+  wallet: string,
+  direction: "in" | "out",
+  counterparty: string,
+  sig = SIG,
+): TransferEvent {
   return {
     kind: "transfer",
     id,

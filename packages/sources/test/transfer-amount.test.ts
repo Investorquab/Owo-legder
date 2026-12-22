@@ -30,7 +30,12 @@ function row(attributes: Partial<CgTransfer["attributes"]>): CgTransfer {
 
 describe("transfer amount", () => {
   it("uses the explicit amount when it is present, even if amount_raw disagrees", () => {
-    const events = transfersToEvents(WALLET, [row({ amount: "1.5", amount_raw: "999", decimals: 3 })], new Set(), new Map());
+    const events = transfersToEvents(
+      WALLET,
+      [row({ amount: "1.5", amount_raw: "999", decimals: 3 })],
+      new Set(),
+      new Map(),
+    );
     expect(events).toHaveLength(1);
     const e = events[0];
     if (e?.kind !== "transfer") throw new Error("expected a transfer");
@@ -38,7 +43,12 @@ describe("transfer amount", () => {
   });
 
   it("derives the amount from amount_raw and decimals when amount is null", () => {
-    const events = transfersToEvents(WALLET, [row({ amount: null, amount_raw: "1500", decimals: 3 })], new Set(), new Map());
+    const events = transfersToEvents(
+      WALLET,
+      [row({ amount: null, amount_raw: "1500", decimals: 3 })],
+      new Set(),
+      new Map(),
+    );
     expect(events).toHaveLength(1);
     const e = events[0];
     if (e?.kind !== "transfer") throw new Error("expected a transfer");
