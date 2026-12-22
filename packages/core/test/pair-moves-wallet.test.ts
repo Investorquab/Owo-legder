@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { pairMoves } from "../src/ledger";
-import { BONK, BOT, leg, MAIN, STRANGER, t } from "./build";
 import type { TransferEvent } from "../src/types";
+import { BONK, BOT, leg, MAIN, STRANGER, t } from "./build";
 
 describe("pairing moves by receiving wallet", () => {
   const at = t("2026-03-01T12:00:00Z");

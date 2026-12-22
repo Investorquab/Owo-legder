@@ -1,11 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { computeUk2026 } from "../src/packs/uk-2026";
-import { hmrcUsdMonthly } from "../src/rates/hmrc-monthly";
-import type { GroupWallet, TransferEvent } from "../src/types";
-import { airdrop, BONK, leg, MAIN, STRANGER, swap, t, USDC } from "./build";
-
-const group: GroupWallet[] = [{ address: MAIN, label: "Main", proof: "signed" }];
-const rates = hmrcUsdMonthly();
+import type { TransferEvent } from "../src/types";
+import { airdrop, BONK, leg, MAIN } from "./build";
+import { received, sell } from "./helpers/trades";
+import { ukRates as rates } from "./helpers/uk-2026";
+import { soloGroup as group } from "./helpers/wallets";
 
 describe("UK 2026 to 2027, income as an acquisition", () => {
   it("adds received income to the pool at its GBP value", () => {
@@ -25,7 +24,7 @@ describe("UK 2026 to 2027, income as an acquisition", () => {
     const events = [
       airdrop(MAIN, "2026-05-10T10:00:00Z", leg(BONK, "1000", "1350.2")),
       // Sold 1000 BONK in August for $2673.40; August rate 1.3367, so £2000.00 proceeds.
-      swap(MAIN, "2026-08-20T10:00:00Z", leg(BONK, "1000", "2673.4"), leg(USDC, "2673.4", "2673.4")),
+      sell("2026-08-20T10:00:00Z", BONK, "1000", "2673.4"),
     ];
     const r = computeUk2026({ wallets: group, events }, rates);
 
@@ -39,20 +38,11 @@ describe("UK 2026 to 2027, income as an acquisition", () => {
 
   it("adds a coin received from outside the group to the pool, then sells part of it", () => {
     // Inbound transfer from a stranger: an acquisition with no GBP value, so its cost is unknown.
-    const inbound: TransferEvent = {
-      kind: "transfer",
-      id: "gift-in-1",
-      sig: "gift-in-1",
-      wallet: MAIN,
-      time: t("2026-05-10T10:00:00Z"),
-      direction: "in",
-      counterparty: STRANGER,
-      leg: leg(BONK, "1000", null),
-    };
+    const inbound: TransferEvent = received("gift-in-1", "2026-05-10T10:00:00Z", leg(BONK, "1000", null));
     const events = [
       inbound,
       // Sell 400 BONK in August; 600 stay in the pool.
-      swap(MAIN, "2026-08-20T10:00:00Z", leg(BONK, "400", "1069.36"), leg(USDC, "1069.36", "1069.36")),
+      sell("2026-08-20T10:00:00Z", BONK, "400", "1069.36"),
     ];
     const r = computeUk2026({ wallets: group, events }, rates);
 

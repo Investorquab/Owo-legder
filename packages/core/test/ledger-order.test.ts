@@ -1,15 +1,25 @@
 import { describe, expect, it } from "vitest";
 import { readLedger } from "../src/ledger";
-import { BONK, leg, MAIN, opening, swap, t, USDC } from "./build";
+import { BONK, MAIN, opening, t, USDC } from "./build";
+import { buy, sell } from "./helpers/trades";
 
 describe("ledger event order", () => {
   it("takes the oldest lot first when events are listed out of time order", () => {
     // Input lists the March buy and the April sale before the February buy.
     // Chronological FIFO: 10 BONK at $10 (Feb) and 5 at $20 (Mar) = $200 cost, gain $250.
     const events = [
-      { ...swap(MAIN, "2026-03-01T10:00:00Z", leg(USDC, "200", "200"), leg(BONK, "10", "200")), id: "buy-mar" },
-      { ...swap(MAIN, "2026-02-01T10:00:00Z", leg(USDC, "100", "100"), leg(BONK, "10", "100")), id: "buy-feb" },
-      { ...swap(MAIN, "2026-04-01T10:00:00Z", leg(BONK, "15", "450"), leg(USDC, "450", "450")), id: "sell-apr" },
+      {
+        ...buy("2026-03-01T10:00:00Z", BONK, "10", "200"),
+        id: "buy-mar",
+      },
+      {
+        ...buy("2026-02-01T10:00:00Z", BONK, "10", "100"),
+        id: "buy-feb",
+      },
+      {
+        ...sell("2026-04-01T10:00:00Z", BONK, "15", "450"),
+        id: "sell-apr",
+      },
     ];
     const r = readLedger({
       wallets: [{ address: MAIN, label: "Main", proof: "signed" }],
@@ -36,9 +46,9 @@ describe("ledger event order", () => {
     // Two buys at the same second, listed in reverse id order: "a-buy" ($10 each) is older by id.
     // Selling 10 must take a-buy's lot: cost $10, gain $90.
     const events = [
-      { ...swap(MAIN, "2026-01-10T00:00:00Z", leg(USDC, "20", "20"), leg(BONK, "10", "20")), id: "b-buy" },
-      { ...swap(MAIN, "2026-01-10T00:00:00Z", leg(USDC, "10", "10"), leg(BONK, "10", "10")), id: "a-buy" },
-      { ...swap(MAIN, "2026-01-20T00:00:00Z", leg(BONK, "10", "100"), leg(USDC, "100", "100")), id: "sell" },
+      { ...buy("2026-01-10T00:00:00Z", BONK, "10", "20"), id: "b-buy" },
+      { ...buy("2026-01-10T00:00:00Z", BONK, "10", "10"), id: "a-buy" },
+      { ...sell("2026-01-20T00:00:00Z", BONK, "10", "100"), id: "sell" },
     ];
     const r = readLedger({
       wallets: [{ address: MAIN, label: "Main", proof: "signed" }],

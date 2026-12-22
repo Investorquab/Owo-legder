@@ -3,9 +3,8 @@ import { readLedger } from "../src/ledger";
 import { D } from "../src/money";
 import { computeZa2027 } from "../src/packs/za-2027";
 import { leg, MAIN, opening, swap, USDC } from "./build";
-
-const TOK = "TokenMint1111111111111111111111111111111111";
-const wallets = [{ address: MAIN, label: "Main", proof: "signed" as const }];
+import { buy, sell } from "./helpers/trades";
+import { TOK, zaWallets as wallets } from "./helpers/za-2027";
 
 describe("South Africa 2027: unpriced sales are counted separately", () => {
   it("counts only the unpriced in-year sales as unpriced, not every sale", () => {
@@ -15,9 +14,9 @@ describe("South Africa 2027: unpriced sales are counted separately", () => {
         opening: [opening(MAIN, USDC, "1000", "1000")],
         events: [
           // Buy 1,000 TOK for $1,000 in the tax year.
-          swap(MAIN, "2026-04-01T10:00:00Z", leg(USDC, "1000", "1000"), leg(TOK, "1000", "1000")),
+          buy("2026-04-01T10:00:00Z", TOK, "1000", "1000"),
           // Priced sale of 500 TOK at $600: a counted disposal.
-          swap(MAIN, "2026-05-01T10:00:00Z", leg(TOK, "500", "600"), leg(USDC, "600", "600")),
+          sell("2026-05-01T10:00:00Z", TOK, "500", "600"),
           // Unpriced sale of 500 TOK: neither leg has a USD value, so the gain is null.
           swap(MAIN, "2026-06-01T10:00:00Z", leg(TOK, "500", null), leg(USDC, "500", null)),
         ],

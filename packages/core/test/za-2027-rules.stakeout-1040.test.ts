@@ -13,8 +13,6 @@ describe("South Africa 2027: rule text", () => {
   it("keeps the za-revenue rule's wording", () => {
     const revenue = za2027.rules.find((r) => r.id === "za-revenue");
     expect(revenue).toBeDefined();
-    expect(revenue?.text).toContain(
-      "Frequent, business-like trading is taxed as ordinary income",
-    );
+    expect(revenue?.text).toContain("Frequent, business-like trading is taxed as ordinary income");
   });
 });

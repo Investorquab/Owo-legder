@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { readLedger } from "../src/ledger";
 import type { GroupWallet } from "../src/types";
 import { BONK, BOT, DEAD, leg, MAIN, opening, swap, USDC } from "./build";
+import { buy, sell } from "./helpers/trades";
 
 const signed = (address: string): GroupWallet => ({ address, label: address, proof: "signed" });
 
@@ -13,7 +14,7 @@ describe("costFromOtherWallet", () => {
       wallets: [signed(MAIN), signed(BOT)],
       events: [
         swap(BOT, "2026-01-10T00:00:00Z", leg(DEAD, "5", null), leg(BONK, "10", null)),
-        swap(MAIN, "2026-02-01T00:00:00Z", leg(BONK, "10", "150"), leg(USDC, "150", "150")),
+        sell("2026-02-01T00:00:00Z", BONK, "10", "150"),
       ],
     });
     const sale = r.disposals.find((d) => d.mint === BONK && d.wallet === MAIN);
@@ -25,8 +26,8 @@ describe("costFromOtherWallet", () => {
     const r = readLedger({
       wallets: [signed(MAIN), signed(BOT)],
       events: [
-        swap(MAIN, "2026-01-10T00:00:00Z", leg(USDC, "100", "100"), leg(BONK, "10", "100")),
-        swap(MAIN, "2026-02-01T00:00:00Z", leg(BONK, "10", "150"), leg(USDC, "150", "150")),
+        buy("2026-01-10T00:00:00Z", BONK, "10", "100"),
+        sell("2026-02-01T00:00:00Z", BONK, "10", "150"),
       ],
       opening: [opening(MAIN, USDC, "100", "100")],
     });
@@ -41,8 +42,8 @@ describe("costFromOtherWallet", () => {
       wallets: [signed(MAIN), signed(BOT)],
       events: [
         swap(BOT, "2026-01-10T00:00:00Z", leg(USDC, "50", "50"), leg(BONK, "5", "50")),
-        swap(MAIN, "2026-01-20T00:00:00Z", leg(USDC, "50", "50"), leg(BONK, "5", "50")),
-        swap(MAIN, "2026-02-01T00:00:00Z", leg(BONK, "10", "150"), leg(USDC, "150", "150")),
+        buy("2026-01-20T00:00:00Z", BONK, "5", "50"),
+        sell("2026-02-01T00:00:00Z", BONK, "10", "150"),
       ],
       opening: [opening(BOT, USDC, "50", "50"), opening(MAIN, USDC, "50", "50")],
     });

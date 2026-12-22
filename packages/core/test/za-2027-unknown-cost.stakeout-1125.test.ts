@@ -2,9 +2,8 @@ import { describe, expect, it } from "vitest";
 import { readLedger } from "../src/ledger";
 import { computeZa2027 } from "../src/packs/za-2027";
 import { BONK, leg, MAIN, opening, swap, USDC } from "./build";
-
-const TOK = "TokenMint1111111111111111111111111111111111";
-const wallets = [{ address: MAIN, label: "Main", proof: "signed" as const }];
+import { buy } from "./helpers/trades";
+import { TOK, zaWallets as wallets } from "./helpers/za-2027";
 
 describe("South Africa 2027: unknown-cost sales are counted", () => {
   it("counts only the disposal whose cost is unknown", () => {
@@ -18,7 +17,7 @@ describe("South Africa 2027: unknown-cost sales are counted", () => {
       ],
       events: [
         swap(MAIN, "2026-05-01T10:00:00Z", leg(TOK, "1000", "800"), leg(BONK, "800", "800")),
-        swap(MAIN, "2026-06-01T10:00:00Z", leg(USDC, "200", "200"), leg(BONK, "200", "200")),
+        buy("2026-06-01T10:00:00Z", BONK, "200", "200"),
       ],
     });
 

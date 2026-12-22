@@ -6,6 +6,7 @@ describe("Nigeria 2026 pack rule entries", () => {
     const matches = ng2026.rules.filter((r) => r.id === "cbn-rate");
     expect(matches).toHaveLength(1);
     const [rule] = matches;
+    if (!rule) throw new Error("cbn-rate rule missing");
     expect(rule.text).toContain("CBN NFEM rate");
     expect(rule.text).toContain("disposal date");
     expect(rule.source).toContain("9.3.3");

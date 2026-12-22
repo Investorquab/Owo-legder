@@ -15,7 +15,17 @@ function tr(
   qty: string,
   gbp: string,
 ): UkTrade {
-  return { id, mint, symbol: mint === MINT_A ? "AAA" : "BBB", date, time, wallet: "W", side, qty: D(qty), gbp: D(gbp) };
+  return {
+    id,
+    mint,
+    symbol: mint === MINT_A ? "AAA" : "BBB",
+    date,
+    time,
+    wallet: "W",
+    side,
+    qty: D(qty),
+    gbp: D(gbp),
+  };
 }
 
 describe("matchUk disposal order", () => {
@@ -29,7 +39,12 @@ describe("matchUk disposal order", () => {
       tr("a-sell-300", MINT_A, "2026-04-01", "sell", 300, "1", "2"),
       tr("a-sell-100", MINT_A, "2026-02-01", "sell", 100, "1", "2"),
     ]);
-    expect(r.disposals.map((d) => d.trade.id)).toEqual(["a-sell-100", "b-sell-200", "a-sell-300", "b-sell-400"]);
+    expect(r.disposals.map((d) => d.trade.id)).toEqual([
+      "a-sell-100",
+      "b-sell-200",
+      "a-sell-300",
+      "b-sell-400",
+    ]);
     const times = r.disposals.map((d) => d.trade.time);
     expect(times).toEqual([...times].sort((x, y) => x - y));
   });

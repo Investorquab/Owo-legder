@@ -6,11 +6,29 @@ import { BONK, BOT, leg, MAIN, OLD, STRANGER, t } from "./build";
 const at = t("2026-01-01T00:00:00Z");
 
 function out(id: string, wallet: string, counterparty: string, amount = "7", time = at): TransferEvent {
-  return { kind: "transfer", id: `${id}:out`, sig: id, wallet, time, direction: "out", counterparty, leg: leg(BONK, amount, amount) };
+  return {
+    kind: "transfer",
+    id: `${id}:out`,
+    sig: id,
+    wallet,
+    time,
+    direction: "out",
+    counterparty,
+    leg: leg(BONK, amount, amount),
+  };
 }
 
 function inn(id: string, wallet: string, counterparty: string, amount = "7", time = at): TransferEvent {
-  return { kind: "transfer", id: `${id}:in`, sig: id, wallet, time, direction: "in", counterparty, leg: leg(BONK, amount, amount) };
+  return {
+    kind: "transfer",
+    id: `${id}:in`,
+    sig: id,
+    wallet,
+    time,
+    direction: "in",
+    counterparty,
+    leg: leg(BONK, amount, amount),
+  };
 }
 
 describe("pairMoves requires the incoming side to come from the outgoing wallet's counterparty", () => {

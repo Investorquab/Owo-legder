@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { za2027, ZA_USD_RATE } from "../src/packs/za-2027";
+import { ZA_USD_RATE, za2027 } from "../src/packs/za-2027";
 
 describe("South Africa 2027: rule sources", () => {
   it("gives every rule a non-empty source string", () => {

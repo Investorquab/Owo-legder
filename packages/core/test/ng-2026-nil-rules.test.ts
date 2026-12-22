@@ -1,18 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { parseRateCsv } from "../src/fx";
 import { readLedger } from "../src/ledger";
 import { computeNg2026 } from "../src/packs/ng-2026";
-import type { GroupWallet } from "../src/types";
-import { BONK, DEAD, leg, MAIN, opening, swap, USDC } from "./build";
-
-const nfem = parseRateCsv(["date,rate", "2026-03-06,1500"].join("\n"), {
-  id: "cbn-nfem-usdngn",
-  pair: "NGN per USD",
-  source: "CBN NFEM",
-  retrieved: "2026-12-13",
-});
-
-const me: GroupWallet[] = [{ address: MAIN, label: "Main", proof: "signed" }];
+import { BONK, DEAD, leg, MAIN, opening, swap } from "./build";
+import { ngNfem as nfem } from "./helpers/ng-2026";
+import { sell } from "./helpers/trades";
+import { soloGroup as me } from "./helpers/wallets";
 
 describe("Nigeria 2026 disposal rules for nil-priced sales", () => {
   it("adds the nil rule only to the disposal whose price is nil", () => {
@@ -23,7 +15,7 @@ describe("Nigeria 2026 disposal rules for nil-priced sales", () => {
         // Sells a token with a nil price (no market, no realisable value).
         swap(MAIN, "2026-03-06T10:00:00Z", leg(DEAD, "5", null, nil), leg(BONK, "1", null)),
         // Sells BONK priced through a trade, for contrast.
-        swap(MAIN, "2026-03-06T11:00:00Z", leg(BONK, "10", "100"), leg(USDC, "100", "100")),
+        sell("2026-03-06T11:00:00Z", BONK, "10", "100"),
       ],
       opening: [opening(MAIN, BONK, "10", "50"), opening(MAIN, DEAD, "5", "0")],
     });

@@ -5,12 +5,7 @@ const meta = { id: "test-usdngn", pair: "NGN per USD", source: "test", retrieved
 
 describe("parseRateCsv row order", () => {
   it("sorts out-of-order date lines ascending and keeps each rate with its date", () => {
-    const text = [
-      "date,rate",
-      "2024-03-02,1500.25",
-      "2024-01-15,1450.10",
-      "2024-02-10,1475.75",
-    ].join("\n");
+    const text = ["date,rate", "2024-03-02,1500.25", "2024-01-15,1450.10", "2024-02-10,1475.75"].join("\n");
 
     const table = parseRateCsv(text, meta);
 

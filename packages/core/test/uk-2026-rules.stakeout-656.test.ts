@@ -7,6 +7,7 @@ describe("UK 2026 rule text", () => {
     for (const r of uk2026.rules) {
       expect(r.text.trim(), `${r.id} text`).not.toBe("");
       expect(r.source.trim(), `${r.id} source`).not.toBe("");
+      if (r.url === undefined) throw new Error(`${r.id} has no url`);
       expect(r.url.trim(), `${r.id} url`).not.toBe("");
     }
   });

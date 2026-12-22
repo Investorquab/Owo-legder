@@ -1,13 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { computeUk2026 } from "../src/packs/uk-2026";
-import { hmrcUsdMonthly } from "../src/rates/hmrc-monthly";
-import type { GroupWallet } from "../src/types";
-import { BONK, DEAD, leg, MAIN, opening, swap, USDC } from "./build";
+import { BONK, DEAD, MAIN, opening } from "./build";
+import { sell } from "./helpers/trades";
+import { ukRates as rates } from "./helpers/uk-2026";
+import { soloGroup as group } from "./helpers/wallets";
 
 const UNKNOWN = "Unkn0wnCost1111111111111111111111111111111";
-
-const group: GroupWallet[] = [{ address: MAIN, label: "Main", proof: "signed" }];
-const rates = hmrcUsdMonthly();
 
 describe("UK 2026 to 2027 cost status counts", () => {
   it("counts a sale that mixes known and unknown cost as partial, not unknown", () => {
@@ -20,9 +18,9 @@ describe("UK 2026 to 2027 cost status counts", () => {
       opening(MAIN, UNKNOWN, "1000", null),
     ];
     const events = [
-      swap(MAIN, "2026-08-20T10:00:00Z", leg(BONK, "1500", "2000"), leg(USDC, "2000", "2000")),
-      swap(MAIN, "2026-08-21T10:00:00Z", leg(DEAD, "1000", "1000"), leg(USDC, "1000", "1000")),
-      swap(MAIN, "2026-08-22T10:00:00Z", leg(UNKNOWN, "1000", "1000"), leg(USDC, "1000", "1000")),
+      sell("2026-08-20T10:00:00Z", BONK, "1500", "2000"),
+      sell("2026-08-21T10:00:00Z", DEAD, "1000", "1000"),
+      sell("2026-08-22T10:00:00Z", UNKNOWN, "1000", "1000"),
     ];
     const r = computeUk2026({ wallets: group, events, opening: held }, rates);
 
@@ -38,8 +36,8 @@ describe("UK 2026 to 2027 cost status counts", () => {
   it("reports no partial-cost sales when every sale has known cost", () => {
     const held = [opening(MAIN, BONK, "2000", "2682.4"), opening(MAIN, DEAD, "1000", "500")];
     const events = [
-      swap(MAIN, "2026-08-20T10:00:00Z", leg(BONK, "1500", "2000"), leg(USDC, "2000", "2000")),
-      swap(MAIN, "2026-08-21T10:00:00Z", leg(DEAD, "1000", "1000"), leg(USDC, "1000", "1000")),
+      sell("2026-08-20T10:00:00Z", BONK, "1500", "2000"),
+      sell("2026-08-21T10:00:00Z", DEAD, "1000", "1000"),
     ];
     const r = computeUk2026({ wallets: group, events, opening: held }, rates);
 

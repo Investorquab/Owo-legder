@@ -1,11 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { computeUk2026, uk2026 } from "../src/packs/uk-2026";
-import { hmrcUsdMonthly } from "../src/rates/hmrc-monthly";
-import type { GroupWallet } from "../src/types";
-import { BONK, leg, MAIN, swap, USDC } from "./build";
-
-const group: GroupWallet[] = [{ address: MAIN, label: "Main", proof: "signed" }];
-const rates = hmrcUsdMonthly();
+import { BONK } from "./build";
+import { buy, sell } from "./helpers/trades";
+import { ukRates as rates } from "./helpers/uk-2026";
+import { soloGroup as group } from "./helpers/wallets";
 
 describe("UK 2026 pack rule ids", () => {
   it("gives every rule a non-empty id", () => {
@@ -30,8 +28,8 @@ describe("UK 2026 pack rule ids", () => {
 
   it("resolves every rule id a disposal row cites to a pack rule", () => {
     const events = [
-      swap(MAIN, "2026-05-10T10:00:00Z", leg(USDC, "1350.2", "1350.2"), leg(BONK, "1000", "1350.2")),
-      swap(MAIN, "2026-08-20T10:00:00Z", leg(BONK, "1000", "2673.4"), leg(USDC, "2673.4", "2673.4")),
+      buy("2026-05-10T10:00:00Z", BONK, "1000", "1350.2"),
+      sell("2026-08-20T10:00:00Z", BONK, "1000", "2673.4"),
     ];
     const report = computeUk2026({ wallets: group, events }, rates);
     expect(report.rows.length).toBeGreaterThan(0);

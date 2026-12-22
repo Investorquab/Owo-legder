@@ -1,9 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { readLedger } from "../src/ledger";
-import type { GroupWallet } from "../src/types";
-import { BONK, leg, MAIN, opening, swap, USDC } from "./build";
-
-const wallets: GroupWallet[] = [{ address: MAIN, label: "Main", proof: "signed" }];
+import { BONK, MAIN, opening, USDC } from "./build";
+import { buy, sell } from "./helpers/trades";
+import { soloGroup as wallets } from "./helpers/wallets";
 
 /** Same event as the builder makes, with a chosen id (the builder's ids are a counter). */
 const named = <T extends { id: string; sig: string }>(id: string, e: T): T => ({ ...e, id, sig: id });
@@ -17,9 +16,9 @@ describe("ledger event order", () => {
       wallets,
       opening: [opening(MAIN, USDC, "300", "300")],
       events: [
-        named("sell", swap(MAIN, "2026-04-01T10:00:00Z", leg(BONK, "15", "450"), leg(USDC, "450", "450"))),
-        named("buy-late", swap(MAIN, "2026-03-01T10:00:00Z", leg(USDC, "200", "200"), leg(BONK, "10", "200"))),
-        named("buy-early", swap(MAIN, "2026-02-01T10:00:00Z", leg(USDC, "100", "100"), leg(BONK, "10", "100"))),
+        named("sell", sell("2026-04-01T10:00:00Z", BONK, "15", "450")),
+        named("buy-late", buy("2026-03-01T10:00:00Z", BONK, "10", "200")),
+        named("buy-early", buy("2026-02-01T10:00:00Z", BONK, "10", "100")),
       ],
     });
     const sale = r.disposals.find((d) => d.mint === BONK);
@@ -40,9 +39,9 @@ describe("ledger event order", () => {
       wallets,
       opening: [opening(MAIN, USDC, "300", "300")],
       events: [
-        named("buy-b", swap(MAIN, same, leg(USDC, "200", "200"), leg(BONK, "10", "200"))),
-        named("buy-a", swap(MAIN, same, leg(USDC, "100", "100"), leg(BONK, "10", "100"))),
-        named("sell", swap(MAIN, "2026-03-01T10:00:00Z", leg(BONK, "10", "150"), leg(USDC, "150", "150"))),
+        named("buy-b", buy(same, BONK, "10", "200")),
+        named("buy-a", buy(same, BONK, "10", "100")),
+        named("sell", sell("2026-03-01T10:00:00Z", BONK, "10", "150")),
       ],
     });
     const sale = r.disposals.find((d) => d.mint === BONK);

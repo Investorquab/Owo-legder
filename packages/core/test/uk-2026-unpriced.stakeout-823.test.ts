@@ -1,21 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { hmrcUsdMonthly } from "../src/rates/hmrc-monthly";
 import { computeUk2026 } from "../src/packs/uk-2026";
-import type { GroupWallet } from "../src/types";
 import { BONK, leg, MAIN, opening, swap, USDC } from "./build";
-
-const group: GroupWallet[] = [{ address: MAIN, label: "Main", proof: "signed" }];
-const rates = hmrcUsdMonthly();
+import { sell } from "./helpers/trades";
+import { ukRates as rates } from "./helpers/uk-2026";
+import { soloGroup as group } from "./helpers/wallets";
 
 describe("UK 2026 to 2027 unpriced sales", () => {
   it("marks an in-year sale with no USD price as unpriced and leaves it out of the totals", () => {
     const held = opening(MAIN, BONK, "1000", "1341");
-    const pricedSale = swap(
-      MAIN,
-      "2026-08-20T10:00:00Z",
-      leg(BONK, "500", "1336.7"),
-      leg(USDC, "1336.7", "1336.7"),
-    );
+    const pricedSale = sell("2026-08-20T10:00:00Z", BONK, "500", "1336.7");
     const unpricedSale = swap(MAIN, "2026-08-21T10:00:00Z", leg(BONK, "500", null), leg(USDC, "1", null));
 
     const pricedOnly = computeUk2026({ wallets: group, events: [pricedSale], opening: [held] }, rates);

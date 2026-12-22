@@ -1,24 +1,10 @@
 // Buy trades supplied out of date order must still feed the 30-day rule earliest acquisition first.
 import { describe, expect, it } from "vitest";
-import { D } from "../src/money";
-import { matchUk, type UkTrade } from "../src/packs/uk-match";
+import { matchUk } from "../src/packs/uk-match";
+import { ukTrader } from "./helpers/uk-match";
 
 const M = "TokenMint2222222222222222222222222222222222";
-let n = 0;
-function tr(date: string, side: "buy" | "sell", qty: string, gbp: string): UkTrade {
-  n += 1;
-  return {
-    id: `r${n}`,
-    mint: M,
-    symbol: "TOK",
-    date,
-    time: Date.parse(`${date}T12:00:00Z`) / 1000 + n,
-    wallet: "W",
-    side,
-    qty: D(qty),
-    gbp: D(gbp),
-  };
-}
+const tr = ukTrader("r", M);
 
 describe("HMRC 30-day matching with buys supplied in reverse date order", () => {
   it("matches a sale to the earliest acquisition in the 30 days after, not the later one listed first", () => {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { readLedger } from "../src/ledger";
 import type { GroupWallet, TransferEvent } from "../src/types";
-import { BONK, MAIN, leg, STRANGER, t } from "./build";
+import { BONK, leg, MAIN, STRANGER, t } from "./build";
 
 describe("coins received from outside the group", () => {
   it("records the exact shape of an inbound transfer from a non-group wallet", () => {

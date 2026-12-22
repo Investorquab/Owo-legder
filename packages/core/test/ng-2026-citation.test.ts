@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ng2026 } from "../src/packs/ng-2026";
-
-const CIRCULAR =
-  "NRS Information Circular 2026/21, Guidelines on the Taxation of Virtual Assets (31 Jul 2026)";
+import { CIRCULAR } from "./helpers/ng-2026";
 
 describe("Nigeria 2026 pack citations", () => {
   it("cites the NRS circular by its full title in the sources list", () => {

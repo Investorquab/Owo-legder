@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { readLedger } from "../src/ledger";
 import type { GroupWallet } from "../src/types";
-import { BONK, leg, MAIN, opening, swap, t, USDC } from "./build";
+import { BONK, MAIN, opening, t } from "./build";
+import { sell } from "./helpers/trades";
 
 const me: GroupWallet[] = [{ address: MAIN, label: MAIN, proof: "signed" }];
 
@@ -13,7 +14,7 @@ describe("FIFO order of opening lots", () => {
   it("sells the earlier-acquired opening lot first, whatever the input order", () => {
     const r = readLedger({
       wallets: me,
-      events: [swap(MAIN, "2026-04-01T10:00:00Z", leg(BONK, "5", "75"), leg(USDC, "75", "75"))],
+      events: [sell("2026-04-01T10:00:00Z", BONK, "5", "75")],
       opening: [later, earlier],
     });
     const sale = r.disposals.find((d) => d.mint === BONK);
@@ -27,7 +28,7 @@ describe("FIFO order of opening lots", () => {
   it("leaves the lots in acquisition order, with the earlier lot's remainder first", () => {
     const r = readLedger({
       wallets: me,
-      events: [swap(MAIN, "2026-04-01T10:00:00Z", leg(BONK, "5", "75"), leg(USDC, "75", "75"))],
+      events: [sell("2026-04-01T10:00:00Z", BONK, "5", "75")],
       opening: [later, earlier],
     });
     const bonkLeft = r.lotsLeft.filter((l) => l.mint === BONK);

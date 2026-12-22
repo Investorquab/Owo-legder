@@ -1,16 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { D } from "../src/money";
-import { computeUk2026 } from "../src/packs/uk-2026";
-import { hmrcUsdMonthly } from "../src/rates/hmrc-monthly";
-import type { GroupWallet } from "../src/types";
-import { airdrop, BONK, BOT, leg, MAIN, OLD, USDC } from "./build";
-
-const group: GroupWallet[] = [
-  { address: MAIN, label: "Main", proof: "signed" },
-  { address: BOT, label: "Bot", proof: "signed" },
-  { address: OLD, label: "Old", proof: "unproven" },
-];
-const rates = hmrcUsdMonthly();
+import { airdrop, BONK, BOT, leg, MAIN, USDC } from "./build";
+import { ukReport } from "./helpers/uk-2026";
 
 describe("UK 2026 to 2027 income", () => {
   it("totals in-year income in pounds, leaving out rows with no GBP value", () => {
@@ -22,7 +13,7 @@ describe("UK 2026 to 2027 income", () => {
       // No price, so no GBP value; it must not count toward the total.
       airdrop(MAIN, "2026-09-01T10:00:00Z", leg(BONK, "10", null)),
     ];
-    const r = computeUk2026({ wallets: group, events }, rates);
+    const r = ukReport(events);
 
     // The income rows must be present, so the sum is not trivially zero.
     expect(r.income).toHaveLength(3);

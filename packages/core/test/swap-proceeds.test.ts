@@ -1,10 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { readLedger } from "../src/ledger";
-import type { GroupWallet } from "../src/types";
 import { BONK, DEAD, leg, MAIN, swap } from "./build";
-
-const me: GroupWallet[] = [{ address: MAIN, label: "Main", proof: "signed" }];
-const nil = { kind: "nil" as const, evidence: "pool had no trades for 30 days" };
+import { nil } from "./helpers/ng-2026";
+import { soloGroup as me } from "./helpers/wallets";
 
 describe("swap proceeds when neither leg is market-priced", () => {
   it("stays unpriced when the sold leg is missing and the bought leg is nil", () => {

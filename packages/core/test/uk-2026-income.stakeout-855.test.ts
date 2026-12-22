@@ -2,16 +2,8 @@ import { describe, expect, it } from "vitest";
 import { monthlyRateOn } from "../src/fx";
 import { D } from "../src/money";
 import { computeUk2026 } from "../src/packs/uk-2026";
-import { hmrcUsdMonthly } from "../src/rates/hmrc-monthly";
-import type { GroupWallet } from "../src/types";
-import { airdrop, BONK, leg, MAIN, OLD, BOT } from "./build";
-
-const group: GroupWallet[] = [
-  { address: MAIN, label: "Main", proof: "signed" },
-  { address: BOT, label: "Bot", proof: "signed" },
-  { address: OLD, label: "Old", proof: "unproven" },
-];
-const rates = hmrcUsdMonthly();
+import { airdrop, BONK, leg, MAIN } from "./build";
+import { ukGroup as group, ukRates as rates } from "./helpers/uk-2026";
 
 describe("UK 2026 to 2027 income", () => {
   it("totals only the priced in-year income and does not throw on an unpriced one", () => {

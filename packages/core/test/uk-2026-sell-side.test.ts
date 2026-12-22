@@ -1,24 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { D } from "../src/money";
 import { computeUk2026 } from "../src/packs/uk-2026";
-import { hmrcUsdMonthly } from "../src/rates/hmrc-monthly";
-import type { GroupWallet } from "../src/types";
-import { BONK, BOT, leg, MAIN, OLD, opening, swap, USDC } from "./build";
-
-const group: GroupWallet[] = [
-  { address: MAIN, label: "Main", proof: "signed" },
-  { address: BOT, label: "Bot", proof: "signed" },
-  { address: OLD, label: "Old", proof: "unproven" },
-];
-const rates = hmrcUsdMonthly();
+import { BONK, MAIN, opening } from "./build";
+import { sell } from "./helpers/trades";
+import { ukGroup as group, ukRates as rates } from "./helpers/uk-2026";
 
 describe("UK 2026 to 2027 sale leg of a swap", () => {
   it("matches a coin sold in a swap as a sell disposal with its gain", () => {
     // Bought before the events we read: 1000 at $13,412 in June 2025, £10,000 at 1.3412.
     const held = opening(MAIN, BONK, "1000", "13412");
-    const events = [
-      swap(MAIN, "2026-08-20T10:00:00Z", leg(BONK, "1000", "40101"), leg(USDC, "40101", "40101")),
-    ];
+    const events = [sell("2026-08-20T10:00:00Z", BONK, "1000", "40101")];
     const r = computeUk2026({ wallets: group, events, opening: [held] }, rates, {
       taxableIncomeGbp: D(30000),
     });

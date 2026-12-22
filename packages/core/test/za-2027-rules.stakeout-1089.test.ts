@@ -1,13 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { readLedger } from "../src/ledger";
 import { computeZa2027 } from "../src/packs/za-2027";
-import { leg, move, MAIN, BOT, BONK, DEAD, opening, swap, USDC } from "./build";
+import { BONK, BOT, DEAD, leg, MAIN, move, opening, swap, USDC } from "./build";
+import { nil } from "./helpers/ng-2026";
+import { buy } from "./helpers/trades";
 
 const wallets = [
   { address: MAIN, label: "Main", proof: "signed" as const },
   { address: BOT, label: "Bot", proof: "signed" as const },
 ];
-const nil = { kind: "nil" as const, evidence: "pool had no trades for 30 days" };
 
 describe("South Africa 2027: rule tags per disposal", () => {
   it("tags a nil-priced disposal with 'nil' and a market-priced one without it", () => {
@@ -23,7 +24,7 @@ describe("South Africa 2027: rule tags per disposal", () => {
     const pricedReading = readLedger({
       wallets,
       opening: [opening(MAIN, USDC, "100", "100")],
-      events: [swap(MAIN, "2026-06-02T10:00:00Z", leg(USDC, "10", "10"), leg(BONK, "1", "10"))],
+      events: [buy("2026-06-02T10:00:00Z", BONK, "1", "10")],
     });
     const pricedRow = computeZa2027(pricedReading).rows.find((r) => r.disposal.mint === USDC);
     expect(pricedRow?.disposal.price.kind).toBe("trade");
@@ -36,7 +37,7 @@ describe("South Africa 2027: rule tags per disposal", () => {
       wallets,
       opening: [opening(MAIN, USDC, "100", "100")],
       events: [
-        swap(MAIN, "2026-04-01T09:00:00Z", leg(USDC, "100", "100"), leg(BONK, "1000", "100")),
+        buy("2026-04-01T09:00:00Z", BONK, "1000", "100"),
         ...move(MAIN, BOT, "2026-04-01T09:05:00Z", leg(BONK, "1000", "100")),
         swap(BOT, "2026-06-03T12:00:00Z", leg(BONK, "1000", "150"), leg(USDC, "150", "150")),
       ],

@@ -3,8 +3,8 @@ import { readLedger } from "../src/ledger";
 import { D } from "../src/money";
 import { computeZa2027, ZA_USD_RATE } from "../src/packs/za-2027";
 import { BOT, leg, MAIN, move, opening, swap, USDC } from "./build";
+import { TOK } from "./helpers/za-2027";
 
-const TOK = "TokenMint1111111111111111111111111111111111";
 const signed = (address: string, label: string) => ({ address, label, proof: "signed" as const });
 
 // Sells 1,000 TOK for a gain of R10,000 at the pack's rate, in the 2027 year.

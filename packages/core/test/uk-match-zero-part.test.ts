@@ -1,24 +1,10 @@
 // A later disposal must not record a zero-quantity part from an acquisition an earlier disposal already used up.
 import { describe, expect, it } from "vitest";
-import { D } from "../src/money";
-import { matchUk, type UkTrade } from "../src/packs/uk-match";
+import { matchUk } from "../src/packs/uk-match";
+import { ukTrader } from "./helpers/uk-match";
 
 const M = "TokenMint2222222222222222222222222222222222";
-let n = 0;
-function tr(date: string, side: "buy" | "sell", qty: string, gbp: string): UkTrade {
-  n += 1;
-  return {
-    id: `z${n}`,
-    mint: M,
-    symbol: "ZED",
-    date,
-    time: Date.parse(`${date}T12:00:00Z`) / 1000 + n,
-    wallet: "W",
-    side,
-    qty: D(qty),
-    gbp: D(gbp),
-  };
-}
+const tr = ukTrader("z", M, "ZED");
 
 describe("thirty-day matching skips used-up acquisitions", () => {
   it("emits no zero-quantity parts when an earlier disposal exhausted an acquisition", () => {

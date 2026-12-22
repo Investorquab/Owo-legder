@@ -1,21 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { monthlyRateOn } from "../src/fx";
-import { computeUk2026 } from "../src/packs/uk-2026";
-import { hmrcUsdMonthly } from "../src/rates/hmrc-monthly";
-import type { GroupWallet } from "../src/types";
-import { BONK, BOT, leg, MAIN, OLD, STRANGER, swap, USDC } from "./build";
-
-const group: GroupWallet[] = [
-  { address: MAIN, label: "Main", proof: "signed" },
-  { address: BOT, label: "Bot", proof: "signed" },
-  { address: OLD, label: "Old", proof: "unproven" },
-];
-const rates = hmrcUsdMonthly();
+import { BONK, leg, MAIN, STRANGER } from "./build";
+import { buy, sell } from "./helpers/trades";
+import { ukRates as rates, ukReport } from "./helpers/uk-2026";
 
 describe("UK 2026 to 2027 trade records", () => {
   it("keeps a sale's own record when a plain buy with the same id arrives later", () => {
     // The buy has no pool or section info, so it must not overwrite the sale's record.
-    const bought = swap(MAIN, "2026-05-10T10:00:00Z", leg(USDC, "1350.2", "1350.2"), leg(BONK, "1000", "1350.2"));
+    const bought = buy("2026-05-10T10:00:00Z", BONK, "1000", "1350.2");
     const events = [
       bought,
       {
@@ -39,7 +31,7 @@ describe("UK 2026 to 2027 trade records", () => {
         leg: leg(BONK, "10", "15"),
       },
     ];
-    const r = computeUk2026({ wallets: group, events }, rates);
+    const r = ukReport(events);
 
     expect(r.rows.filter((x) => x.disposal.trade.mint === BONK)).toHaveLength(0);
     expect(r.outflows).toHaveLength(1);
@@ -52,12 +44,9 @@ describe("UK 2026 to 2027 trade records", () => {
   });
 
   it("gives a sale row its event id, signature, proceeds, price and monthly rate", () => {
-    const sale = swap(MAIN, "2026-08-20T10:00:00Z", leg(BONK, "1000", "2673.4"), leg(USDC, "2673.4", "2673.4"));
-    const events = [
-      swap(MAIN, "2026-05-10T10:00:00Z", leg(USDC, "1350.2", "1350.2"), leg(BONK, "1000", "1350.2")),
-      sale,
-    ];
-    const r = computeUk2026({ wallets: group, events }, rates);
+    const sale = sell("2026-08-20T10:00:00Z", BONK, "1000", "2673.4");
+    const events = [buy("2026-05-10T10:00:00Z", BONK, "1000", "1350.2"), sale];
+    const r = ukReport(events);
 
     const row = r.rows.find((x) => x.disposal.trade.mint === BONK);
     expect(row).toBeDefined();

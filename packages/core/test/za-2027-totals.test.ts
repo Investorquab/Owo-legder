@@ -1,11 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { readLedger } from "../src/ledger";
-import { computeZa2027 } from "../src/packs/za-2027";
 import { D } from "../src/money";
+import { computeZa2027 } from "../src/packs/za-2027";
 import { BONK, DEAD, leg, MAIN, opening, swap, USDC } from "./build";
-
-const TOK = "TokenMint1111111111111111111111111111111111";
-const wallets = [{ address: MAIN, label: "Main", proof: "signed" as const }];
+import { buy, sell } from "./helpers/trades";
+import { TOK, zaWallets as wallets } from "./helpers/za-2027";
 
 describe("South Africa 2027: totals.gainUsd", () => {
   it("sums only the priced in-year disposals and leaves out the unpriced one", () => {
@@ -14,8 +13,8 @@ describe("South Africa 2027: totals.gainUsd", () => {
       opening: [opening(MAIN, USDC, "1000", "1000"), opening(MAIN, DEAD, "5", "5")],
       events: [
         // Buy 1,000 TOK for $1,000, then sell them for $1,100: a priced gain of $100.
-        swap(MAIN, "2026-04-01T10:00:00Z", leg(USDC, "1000", "1000"), leg(TOK, "1000", "1000")),
-        swap(MAIN, "2026-06-01T10:00:00Z", leg(TOK, "1000", "1100"), leg(USDC, "1100", "1100")),
+        buy("2026-04-01T10:00:00Z", TOK, "1000", "1000"),
+        sell("2026-06-01T10:00:00Z", TOK, "1000", "1100"),
         // Sell 5 DEAD with no price on either leg: an unpriced in-year disposal.
         swap(MAIN, "2026-07-01T10:00:00Z", leg(DEAD, "5", null), leg(BONK, "1", null)),
       ],

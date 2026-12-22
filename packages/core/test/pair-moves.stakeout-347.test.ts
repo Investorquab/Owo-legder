@@ -6,7 +6,13 @@ import { BONK, BOT, leg, MAIN, OLD, t } from "./build";
 const T0 = t("2026-01-01T00:00:00Z");
 
 /** A coin sent from `wallet` to `counterparty`. */
-const outflow = (id: string, wallet: string, counterparty: string, sig: string, time: number): TransferEvent => ({
+const outflow = (
+  id: string,
+  wallet: string,
+  counterparty: string,
+  sig: string,
+  time: number,
+): TransferEvent => ({
   kind: "transfer",
   id,
   sig,
@@ -18,7 +24,13 @@ const outflow = (id: string, wallet: string, counterparty: string, sig: string, 
 });
 
 /** A coin received by `wallet` from `counterparty`. */
-const inflow = (id: string, wallet: string, counterparty: string, sig: string, time: number): TransferEvent => ({
+const inflow = (
+  id: string,
+  wallet: string,
+  counterparty: string,
+  sig: string,
+  time: number,
+): TransferEvent => ({
   kind: "transfer",
   id,
   sig,

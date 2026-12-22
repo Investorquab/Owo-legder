@@ -6,6 +6,7 @@ describe("UK 2026 rule citations", () => {
     expect(uk2026.rules.length).toBeGreaterThan(0);
     for (const r of uk2026.rules) {
       expect(r.source.trim(), `${r.id} source`).not.toBe("");
+      if (r.url === undefined) throw new Error(`${r.id} has no url`);
       expect(r.url.trim(), `${r.id} url`).not.toBe("");
     }
   });

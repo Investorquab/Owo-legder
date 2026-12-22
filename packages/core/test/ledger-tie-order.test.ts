@@ -1,14 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { readLedger } from "../src/ledger";
 import type { GroupWallet } from "../src/types";
-import { BONK, leg, MAIN, opening, swap, USDC } from "./build";
+import { BONK, MAIN, opening, USDC } from "./build";
+import { buy } from "./helpers/trades";
 
 const signed = (address: string): GroupWallet => ({ address, label: address, proof: "signed" });
 
 // Same-time swaps with ids out of order in the input: the ledger must process them by ascending id.
 const at = "2026-02-01T10:00:00Z";
 const withId = (id: string) => ({
-  ...swap(MAIN, at, leg(USDC, "10", "10"), leg(BONK, "10", "10")),
+  ...buy(at, BONK, "10", "10"),
   id,
   sig: `sig-${id}`,
 });

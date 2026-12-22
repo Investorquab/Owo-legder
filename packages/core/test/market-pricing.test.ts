@@ -1,9 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { readLedger } from "../src/ledger";
-import type { GroupWallet } from "../src/types";
 import { BONK, DEAD, leg, MAIN, opening, swap, USDC } from "./build";
-
-const wallets: GroupWallet[] = [{ address: MAIN, label: "Main", proof: "signed" }];
+import { soloGroup as wallets } from "./helpers/wallets";
 
 describe("market pricing of swap legs", () => {
   it("does not treat a sold leg with a trade price and no USD value as market-priced", () => {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { readLedger } from "../src/ledger";
 import type { GroupWallet } from "../src/types";
-import { leg, MAIN, opening, swap, t, USDC, BONK } from "./build";
+import { BONK, leg, MAIN, opening, swap, t, USDC } from "./build";
 
 const signed: GroupWallet = { address: MAIN, label: MAIN, proof: "signed" };
 

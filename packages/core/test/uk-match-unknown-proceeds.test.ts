@@ -1,33 +1,17 @@
 // A sale whose proceeds are unknown (gbp null) must not throw: its gain is null, and cost and pool still update.
 import { describe, expect, it } from "vitest";
 import { D } from "../src/money";
-import { matchUk, type UkTrade } from "../src/packs/uk-match";
+import { matchUk } from "../src/packs/uk-match";
+import { ukTrader } from "./helpers/uk-match";
 
 const M = "TokenMint2222222222222222222222222222222222";
-let n = 0;
-function tr(date: string, side: "buy" | "sell", qty: string, gbp: string | null): UkTrade {
-  n += 1;
-  return {
-    id: `u${n}`,
-    mint: M,
-    symbol: "TOK",
-    date,
-    time: Date.parse(`${date}T12:00:00Z`) / 1000 + n,
-    wallet: "W",
-    side,
-    qty: D(qty),
-    gbp: gbp === null ? null : D(gbp),
-  };
-}
+const tr = ukTrader("u", M);
 
 const gbp = (v: { toFixed: (dp: number) => string }) => v.toFixed(2);
 
 describe("matchUk with unknown proceeds", () => {
   it("gives a null gain for a sale with unknown proceeds, without throwing, and still updates cost and pool", () => {
-    const trades = [
-      tr("2026-05-01", "buy", "10", "100"),
-      tr("2026-07-01", "sell", "4", null),
-    ];
+    const trades = [tr("2026-05-01", "buy", "10", "100"), tr("2026-07-01", "sell", "4", null)];
     let r: ReturnType<typeof matchUk> | undefined;
     expect(() => {
       r = matchUk(trades);

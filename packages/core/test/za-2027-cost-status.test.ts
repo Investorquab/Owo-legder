@@ -1,12 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { readLedger } from "../src/ledger";
 import { computeZa2027 } from "../src/packs/za-2027";
-import { leg, MAIN, opening, swap, USDC } from "./build";
+import { MAIN, opening } from "./build";
+import { sell } from "./helpers/trades";
+import { zaWallets as wallets } from "./helpers/za-2027";
 
 const A = "MintA1111111111111111111111111111111111111";
 const B = "MintB1111111111111111111111111111111111111";
 const C = "MintC1111111111111111111111111111111111111";
-const wallets = [{ address: MAIN, label: "Main", proof: "signed" as const }];
+
 const SOLD_AT = "2026-06-01T10:00:00Z";
 
 describe("South Africa 2027: counts by cost status", () => {
@@ -24,9 +26,9 @@ describe("South Africa 2027: counts by cost status", () => {
           opening(MAIN, C, "100", "100"),
         ],
         events: [
-          swap(MAIN, SOLD_AT, leg(A, "100", "500"), leg(USDC, "500", "500")),
-          swap(MAIN, SOLD_AT, leg(B, "100", "900"), leg(USDC, "900", "900")),
-          swap(MAIN, SOLD_AT, leg(C, "100", "800"), leg(USDC, "800", "800")),
+          sell(SOLD_AT, A, "100", "500"),
+          sell(SOLD_AT, B, "100", "900"),
+          sell(SOLD_AT, C, "100", "800"),
         ],
       }),
     );

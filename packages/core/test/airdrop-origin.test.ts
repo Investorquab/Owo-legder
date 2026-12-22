@@ -1,9 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { readLedger } from "../src/ledger";
-import type { GroupWallet } from "../src/types";
-import { airdrop, BONK, leg, MAIN, swap, USDC } from "./build";
-
-const me: GroupWallet[] = [{ address: MAIN, label: "Main", proof: "signed" }];
+import { airdrop, BONK, leg, MAIN } from "./build";
+import { sell } from "./helpers/trades";
+import { soloGroup as me } from "./helpers/wallets";
 
 describe("airdrop lots keep their origin", () => {
   it("marks an airdropped lot left in the book with origin income", () => {
@@ -23,7 +22,7 @@ describe("airdrop lots keep their origin", () => {
       wallets: me,
       events: [
         airdrop(MAIN, "2026-03-06T10:00:00Z", leg(BONK, "100", "20")),
-        swap(MAIN, "2026-03-07T10:00:00Z", leg(BONK, "100", "50"), leg(USDC, "50", "50")),
+        sell("2026-03-07T10:00:00Z", BONK, "100", "50"),
       ],
     });
     const sale = r.disposals.find((d) => d.mint === BONK);

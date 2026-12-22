@@ -1,19 +1,19 @@
 import { describe, expect, it } from "vitest";
 import { computeUk2026 } from "../src/packs/uk-2026";
-import { hmrcUsdMonthly } from "../src/rates/hmrc-monthly";
 import type { GroupWallet } from "../src/types";
 import { BONK, BOT, leg, MAIN, move, swap, USDC } from "./build";
+import { buy } from "./helpers/trades";
+import { ukRates as rates } from "./helpers/uk-2026";
 
 const group: GroupWallet[] = [
   { address: MAIN, label: "Main", proof: "signed" },
   { address: BOT, label: "Bot", proof: "signed" },
 ];
-const rates = hmrcUsdMonthly();
 
 describe("UK 2026 to 2027: a non-swap move between two proven wallets", () => {
   it("leaves the pool unchanged: no outflow, no sale, no null-cost buy", () => {
     const events = [
-      swap(MAIN, "2026-05-10T10:00:00Z", leg(USDC, "1350.2", "1350.2"), leg(BONK, "1000", "1350.2")),
+      buy("2026-05-10T10:00:00Z", BONK, "1000", "1350.2"),
       ...move(MAIN, BOT, "2026-05-12T10:00:00Z", leg(BONK, "1000", "1400")),
     ];
     const r = computeUk2026({ wallets: group, events }, rates);
@@ -30,7 +30,7 @@ describe("UK 2026 to 2027: a non-swap move between two proven wallets", () => {
 
   it("uses the original cost when the receiving wallet later sells", () => {
     const events = [
-      swap(MAIN, "2026-05-10T10:00:00Z", leg(USDC, "1350.2", "1350.2"), leg(BONK, "1000", "1350.2")),
+      buy("2026-05-10T10:00:00Z", BONK, "1000", "1350.2"),
       ...move(MAIN, BOT, "2026-05-12T10:00:00Z", leg(BONK, "1000", "1400")),
       swap(BOT, "2026-08-20T10:00:00Z", leg(BONK, "1000", "2673.4"), leg(USDC, "2673.4", "2673.4")),
     ];
@@ -47,7 +47,7 @@ describe("UK 2026 to 2027: a non-swap move between two proven wallets", () => {
 
   it("adds no null-cost buy for the incoming leg of a move between proven wallets", () => {
     const events = [
-      swap(MAIN, "2026-05-10T10:00:00Z", leg(USDC, "1350.2", "1350.2"), leg(BONK, "1000", "1350.2")),
+      buy("2026-05-10T10:00:00Z", BONK, "1000", "1350.2"),
       ...move(MAIN, BOT, "2026-05-12T10:00:00Z", leg(BONK, "1000", "1400")),
     ];
     const incoming = events.find((e) => e.kind === "transfer" && e.direction === "in");

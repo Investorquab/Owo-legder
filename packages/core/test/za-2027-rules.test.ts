@@ -3,6 +3,7 @@ import { readLedger } from "../src/ledger";
 import { computeZa2027 } from "../src/packs/za-2027";
 import type { GroupWallet } from "../src/types";
 import { BONK, BOT, DEAD, leg, MAIN, move, opening, swap, USDC } from "./build";
+import { buy } from "./helpers/trades";
 
 const signed = (address: string, label = address): GroupWallet => ({ address, label, proof: "signed" });
 const BASE_RULES = ["za-swap", "za-fifo", "za-rate"];
@@ -13,7 +14,7 @@ describe("South Africa 2027: rules attached to each disposal row", () => {
     const r = readLedger({
       wallets: [signed(MAIN)],
       opening: [opening(MAIN, USDC, "100", "100")],
-      events: [swap(MAIN, "2026-06-01T10:00:00Z", leg(USDC, "100", "100"), leg(BONK, "1000", "100"))],
+      events: [buy("2026-06-01T10:00:00Z", BONK, "1000", "100")],
     });
     const report = computeZa2027(r);
     const row = report.rows.find((x) => x.disposal.mint === USDC);
@@ -25,7 +26,7 @@ describe("South Africa 2027: rules attached to each disposal row", () => {
   it("appends own-move when the cost was paid from another wallet in the group", () => {
     // Bought in the main wallet, moved to the bot wallet, sold there.
     const events = [
-      swap(MAIN, "2026-05-01T09:00:00Z", leg(USDC, "100", "100"), leg(BONK, "1000", "100")),
+      buy("2026-05-01T09:00:00Z", BONK, "1000", "100"),
       ...move(MAIN, BOT, "2026-05-01T09:05:00Z", leg(BONK, "1000", "100")),
       swap(BOT, "2026-05-02T12:00:00Z", leg(BONK, "1000", "150"), leg(USDC, "150", "150")),
     ];

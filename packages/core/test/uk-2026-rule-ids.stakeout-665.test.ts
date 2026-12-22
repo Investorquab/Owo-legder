@@ -10,7 +10,7 @@ describe("UK 2026 pack rule ids", () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 
-  it("keeps the pool rule under the id \"pool\" with its text", () => {
+  it('keeps the pool rule under the id "pool" with its text', () => {
     const pool = uk2026.rules.find((r) => r.id === "pool");
     expect(pool).toBeDefined();
     expect(pool?.text).toBe("Anything still left comes from the pool at its average cost.");

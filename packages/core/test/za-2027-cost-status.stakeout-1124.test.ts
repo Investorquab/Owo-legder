@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { readLedger } from "../src/ledger";
 import { computeZa2027 } from "../src/packs/za-2027";
-import { leg, MAIN, opening, swap, USDC } from "./build";
+import { MAIN, opening } from "./build";
+import { sell } from "./helpers/trades";
+import { TOK, zaWallets as wallets } from "./helpers/za-2027";
 
-const TOK = "TokenMint1111111111111111111111111111111111";
 const BONK = "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263";
 const DEAD = "Dead111111111111111111111111111111111111pump";
-const wallets = [{ address: MAIN, label: "Main", proof: "signed" as const }];
 
 describe("South Africa 2027: sales counted by cost status", () => {
   // Three sales in the 2026-27 tax year, one per cost status. Each sells a coin
@@ -22,9 +22,9 @@ describe("South Africa 2027: sales counted by cost status", () => {
       opening(MAIN, BONK, "6", null),
     ],
     events: [
-      swap(MAIN, "2027-01-10T10:00:00Z", leg(DEAD, "10", "200"), leg(USDC, "200", "200")),
-      swap(MAIN, "2027-01-20T10:00:00Z", leg(TOK, "10", "150"), leg(USDC, "150", "150")),
-      swap(MAIN, "2027-02-01T10:00:00Z", leg(BONK, "10", "200"), leg(USDC, "200", "200")),
+      sell("2027-01-10T10:00:00Z", DEAD, "10", "200"),
+      sell("2027-01-20T10:00:00Z", TOK, "10", "150"),
+      sell("2027-02-01T10:00:00Z", BONK, "10", "200"),
     ],
   });
   const report = computeZa2027(r);

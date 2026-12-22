@@ -1,14 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { hmrcUsdMonthly } from "../src/rates/hmrc-monthly";
 import { computeUk2026 } from "../src/packs/uk-2026";
 import type { GroupWallet } from "../src/types";
-import { BONK, leg, MAIN, OLD, opening, swap, USDC } from "./build";
+import { BONK, MAIN, OLD, opening } from "./build";
+import { sell } from "./helpers/trades";
+import { ukRates as rates } from "./helpers/uk-2026";
 
 const group: GroupWallet[] = [
   { address: MAIN, label: "Main", proof: "signed" },
   { address: OLD, label: "Old", proof: "unproven" },
 ];
-const rates = hmrcUsdMonthly();
 
 describe("UK 2026 to 2027 opening lots from unproven wallets", () => {
   it("ignores an opening lot held by an unproven wallet when the sale is from a proven wallet", () => {
@@ -16,9 +16,7 @@ describe("UK 2026 to 2027 opening lots from unproven wallets", () => {
     // match the sale against it (FIFO or average) and report a very different cost.
     const unprovenLot = opening(OLD, BONK, "1000", "13412");
     const provenLot = opening(MAIN, BONK, "1000", "1341.2");
-    const events = [
-      swap(MAIN, "2026-08-20T10:00:00Z", leg(BONK, "1000", "6683.5"), leg(USDC, "6683.5", "6683.5")),
-    ];
+    const events = [sell("2026-08-20T10:00:00Z", BONK, "1000", "6683.5")];
 
     const r = computeUk2026({ wallets: group, events, opening: [unprovenLot, provenLot] }, rates);
 

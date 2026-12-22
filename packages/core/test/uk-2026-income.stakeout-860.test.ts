@@ -1,16 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { computeUk2026 } from "../src/packs/uk-2026";
-import { hmrcUsdMonthly } from "../src/rates/hmrc-monthly";
 import { D } from "../src/money";
-import type { GroupWallet } from "../src/types";
-import { airdrop, BONK, leg, MAIN, OLD, BOT } from "./build";
-
-const group: GroupWallet[] = [
-  { address: MAIN, label: "Main", proof: "signed" },
-  { address: BOT, label: "Bot", proof: "signed" },
-  { address: OLD, label: "Old", proof: "unproven" },
-];
-const rates = hmrcUsdMonthly();
+import { airdrop, BONK, leg, MAIN } from "./build";
+import { ukReport } from "./helpers/uk-2026";
 
 describe("UK 2026 to 2027 income totals", () => {
   it("sums only priced in-year income, in pounds, and excludes unpriced rows", () => {
@@ -22,7 +13,7 @@ describe("UK 2026 to 2027 income totals", () => {
       // Unpriced income: no USD value, so no GBP value and it must not count.
       airdrop(MAIN, "2026-06-10T10:00:00Z", leg(BONK, "500", null)),
     ];
-    const r = computeUk2026({ wallets: group, events }, rates);
+    const r = ukReport(events);
 
     expect(r.income).toHaveLength(3);
     const [april, may, unpriced] = r.income;
@@ -40,7 +31,7 @@ describe("UK 2026 to 2027 income totals", () => {
       // Before 6 April 2026: not listed and not counted.
       airdrop(MAIN, "2026-03-01T10:00:00Z", leg(BONK, "1000", "1336.10")),
     ];
-    const r = computeUk2026({ wallets: group, events }, rates);
+    const r = ukReport(events);
 
     expect(r.income).toHaveLength(1);
     expect(r.totals.incomeGbp.toFixed(2)).toBe("1000.00");

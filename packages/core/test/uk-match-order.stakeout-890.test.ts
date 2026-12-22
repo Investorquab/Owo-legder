@@ -1,22 +1,10 @@
 // Disposal ordering across mints: sorted by trade time ascending, ties broken by trade id.
 import { describe, expect, it } from "vitest";
-import { D } from "../src/money";
-import { matchUk, type UkTrade } from "../src/packs/uk-match";
+import { matchUk } from "../src/packs/uk-match";
+import { ukTrade as trade } from "./helpers/uk-match";
 
 const MINT_A = "MintA1111111111111111111111111111111111111";
 const MINT_B = "MintB1111111111111111111111111111111111111";
-
-function trade(
-  id: string,
-  mint: string,
-  side: "buy" | "sell",
-  date: string,
-  time: number,
-  qty: string,
-  gbp: string,
-): UkTrade {
-  return { id, mint, symbol: "TOK", date, time, wallet: "W", side, qty: D(qty), gbp: D(gbp) };
-}
 
 describe("matchUk disposal ordering", () => {
   it("sorts disposals by time ascending even when an earlier-inserted mint sells later", () => {

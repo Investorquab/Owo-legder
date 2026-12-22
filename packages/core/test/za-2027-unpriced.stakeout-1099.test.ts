@@ -3,21 +3,17 @@ import { readLedger } from "../src/ledger";
 import { D } from "../src/money";
 import { computeZa2027 } from "../src/packs/za-2027";
 import { BONK, leg, MAIN, opening, swap, USDC } from "./build";
-
-const TOK = "TokenMint1111111111111111111111111111111111";
-const wallets = [{ address: MAIN, label: "Main", proof: "signed" as const }];
+import { sell } from "./helpers/trades";
+import { TOK, zaWallets as wallets } from "./helpers/za-2027";
 
 describe("South Africa 2027: priced and unpriced disposals", () => {
   it("marks a priced sale counted and an unpriced sale unpriced, counting only the latter", () => {
     const reading = readLedger({
       wallets,
-      opening: [
-        opening(MAIN, TOK, "1000", "1000"),
-        opening(MAIN, BONK, "500", "100"),
-      ],
+      opening: [opening(MAIN, TOK, "1000", "1000"), opening(MAIN, BONK, "500", "100")],
       events: [
         // Priced: 1,000 TOK sold for $1,500 of USDC, so a gain of $500.
-        swap(MAIN, "2026-06-01T10:00:00Z", leg(TOK, "1000", "1500"), leg(USDC, "1500", "1500")),
+        sell("2026-06-01T10:00:00Z", TOK, "1000", "1500"),
         // Unpriced: neither leg has a market price, so the proceeds and gain are unknown.
         swap(MAIN, "2026-07-01T10:00:00Z", leg(BONK, "500", null), leg(USDC, "300", null)),
       ],

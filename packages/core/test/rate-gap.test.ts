@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { RateGapError, rateOn, type RateTable } from "../src/fx";
+import { RateGapError, type RateTable, rateOn } from "../src/fx";
 import { D } from "../src/money";
 
 const table = (date: string): RateTable => ({

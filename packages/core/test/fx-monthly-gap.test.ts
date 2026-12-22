@@ -6,6 +6,8 @@ describe("monthlyRateOn month gaps", () => {
   it("throws a RateGapError naming the table and the date when the month is absent", () => {
     const rates = hmrcUsdMonthly();
     expect(() => monthlyRateOn(rates, "2027-03-15")).toThrow(RateGapError);
-    expect(() => monthlyRateOn(rates, "2027-03-15")).toThrow(`${rates.id} has no rate for the month of 2027-03-15`);
+    expect(() => monthlyRateOn(rates, "2027-03-15")).toThrow(
+      `${rates.id} has no rate for the month of 2027-03-15`,
+    );
   });
 });

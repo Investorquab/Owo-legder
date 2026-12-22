@@ -1,10 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { readLedger } from "../src/ledger";
 import { computeZa2027 } from "../src/packs/za-2027";
-import { BONK, leg, MAIN, opening, swap, USDC } from "./build";
-
-const TOK = "TokenMint1111111111111111111111111111111111";
-const wallets = [{ address: MAIN, label: "Main", proof: "signed" as const }];
+import { BONK, MAIN, opening, USDC } from "./build";
+import { buy, sell } from "./helpers/trades";
+import { TOK, zaWallets as wallets } from "./helpers/za-2027";
 
 describe("South Africa 2027: cost status counts", () => {
   it("counts a partly costed sale as partial and a fully uncosted sale as unknown", () => {
@@ -18,11 +17,11 @@ describe("South Africa 2027: cost status counts", () => {
       ],
       events: [
         // Buys 500 more TOK at a known cost of $500.
-        swap(MAIN, "2026-04-01T10:00:00Z", leg(USDC, "500", "500"), leg(TOK, "500", "500")),
+        buy("2026-04-01T10:00:00Z", TOK, "500", "500"),
         // Sells 1,000 TOK: FIFO takes 500 uncosted, then 500 known. Partial.
-        swap(MAIN, "2026-06-01T10:00:00Z", leg(TOK, "1000", "1200"), leg(USDC, "1200", "1200")),
+        sell("2026-06-01T10:00:00Z", TOK, "1000", "1200"),
         // Sells 100 BONK, all uncosted. Unknown.
-        swap(MAIN, "2026-07-01T10:00:00Z", leg(BONK, "100", "50"), leg(USDC, "50", "50")),
+        sell("2026-07-01T10:00:00Z", BONK, "100", "50"),
       ],
     });
 

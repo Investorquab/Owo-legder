@@ -1,16 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { D } from "../src/money";
 import { computeUk2026 } from "../src/packs/uk-2026";
-import { hmrcUsdMonthly } from "../src/rates/hmrc-monthly";
-import type { GroupWallet } from "../src/types";
-import { BONK, BOT, DEAD, leg, MAIN, move, OLD, opening, swap, USDC } from "./build";
-
-const group: GroupWallet[] = [
-  { address: MAIN, label: "Main", proof: "signed" },
-  { address: BOT, label: "Bot", proof: "signed" },
-  { address: OLD, label: "Old", proof: "unproven" },
-];
-const rates = hmrcUsdMonthly();
+import { BONK, DEAD, leg, MAIN, move, OLD, opening, USDC } from "./build";
+import { buy, sell } from "./helpers/trades";
+import { ukGroup as group, ukRates as rates } from "./helpers/uk-2026";
 
 describe("UK 2026 to 2027 cost status counts", () => {
   it("counts only the sale with wholly unknown cost as unknownCost", () => {
@@ -20,10 +13,10 @@ describe("UK 2026 to 2027 cost status counts", () => {
       // Coin received from an unproven wallet: no cost basis is known for it.
       ...move(OLD, MAIN, "2026-04-10T10:00:00Z", leg(DEAD, "1000", "500")),
       // Sold in June: every token sold comes from the no-cost receipt.
-      swap(MAIN, "2026-06-01T10:00:00Z", leg(DEAD, "1000", "1339.9"), leg(USDC, "1339.9", "1339.9")),
+      sell("2026-06-01T10:00:00Z", DEAD, "1000", "1339.9"),
       // Normally costed coin: bought for USDC in May, sold in August.
-      swap(MAIN, "2026-05-10T10:00:00Z", leg(USDC, "1350.2", "1350.2"), leg(BONK, "1000", "1350.2")),
-      swap(MAIN, "2026-08-20T10:00:00Z", leg(BONK, "1000", "2673.4"), leg(USDC, "2673.4", "2673.4")),
+      buy("2026-05-10T10:00:00Z", BONK, "1000", "1350.2"),
+      sell("2026-08-20T10:00:00Z", BONK, "1000", "2673.4"),
     ];
     const r = computeUk2026({ wallets: group, events, opening: [held] }, rates, { taxableIncomeGbp: D(0) });
 

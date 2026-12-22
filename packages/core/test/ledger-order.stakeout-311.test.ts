@@ -1,43 +1,25 @@
 import { describe, expect, it } from "vitest";
 import { readLedger } from "../src/ledger";
-import type { GroupWallet } from "../src/types";
-import { BONK, leg, MAIN, opening, swap, USDC } from "./build";
-
-const wallets: GroupWallet[] = [
-  { address: MAIN, label: "Main", proof: "signed" },
-];
+import { BONK, MAIN, opening, USDC } from "./build";
+import { buy, sell } from "./helpers/trades";
+import { soloGroup as wallets } from "./helpers/wallets";
 
 describe("event order before FIFO", () => {
   // Input is deliberately out of order: the sale comes first, and the two buys share a time
   // with their ids in reverse lexical order. Oldest first, ties broken by id: "a-first" is
   // processed before "b-second", and both before the sale.
   const sale = {
-    ...swap(
-      MAIN,
-      "2026-02-01T10:00:00Z",
-      leg(BONK, "10", "300"),
-      leg(USDC, "300", "300"),
-    ),
+    ...sell("2026-02-01T10:00:00Z", BONK, "10", "300"),
     id: "sale",
     sig: "sale",
   };
   const bSecond = {
-    ...swap(
-      MAIN,
-      "2026-01-01T10:00:00Z",
-      leg(USDC, "200", "200"),
-      leg(BONK, "10", "200"),
-    ),
+    ...buy("2026-01-01T10:00:00Z", BONK, "10", "200"),
     id: "b-second",
     sig: "b-second",
   };
   const aFirst = {
-    ...swap(
-      MAIN,
-      "2026-01-01T10:00:00Z",
-      leg(USDC, "100", "100"),
-      leg(BONK, "10", "100"),
-    ),
+    ...buy("2026-01-01T10:00:00Z", BONK, "10", "100"),
     id: "a-first",
     sig: "a-first",
   };
@@ -48,11 +30,7 @@ describe("event order before FIFO", () => {
       events: [sale, bSecond, aFirst],
       opening: [opening(MAIN, USDC, "300", "300")],
     });
-    expect(r.disposals.map((d) => d.eventId)).toEqual([
-      "a-first",
-      "b-second",
-      "sale",
-    ]);
+    expect(r.disposals.map((d) => d.eventId)).toEqual(["a-first", "b-second", "sale"]);
   });
 
   it("consumes the lot bought first by time, then id, for FIFO", () => {

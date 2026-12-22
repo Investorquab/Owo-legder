@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { D } from "../src/money";
 import { parseRateCsv } from "../src/fx";
+import { D } from "../src/money";
 
 const meta = {
   id: "test-table",

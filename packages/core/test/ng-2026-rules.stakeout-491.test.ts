@@ -12,8 +12,6 @@ describe("Nigeria 2026 pack rules", () => {
   it("states the fifo-usd rule in full", () => {
     const rule = ng2026.rules.find((r) => r.id === "fifo-usd");
     expect(rule).toBeDefined();
-    expect(rule?.text).toBe(
-      "Gains are worked out in US dollars, first in first out across all your lots.",
-    );
+    expect(rule?.text).toBe("Gains are worked out in US dollars, first in first out across all your lots.");
   });
 });

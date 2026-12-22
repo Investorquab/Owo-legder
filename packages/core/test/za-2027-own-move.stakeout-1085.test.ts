@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { readLedger } from "../src/ledger";
 import { computeZa2027 } from "../src/packs/za-2027";
-import { BOT, BONK, DEAD, leg, MAIN, move, opening, swap, USDC } from "./build";
+import { BONK, BOT, DEAD, leg, MAIN, move, opening, swap, USDC } from "./build";
+import { buy, sell } from "./helpers/trades";
 
 const wallets = [
   { address: MAIN, label: "Main", proof: "signed" as const },
@@ -15,12 +16,12 @@ describe("South Africa 2027: own-move rule", () => {
       opening: [opening(MAIN, USDC, "1000", "1000")],
       events: [
         // Bought BONK in the main wallet, moved it to the bot wallet, sold it there: cost is from another wallet.
-        swap(MAIN, "2026-04-01T09:00:00Z", leg(USDC, "100", "100"), leg(BONK, "1000", "100")),
+        buy("2026-04-01T09:00:00Z", BONK, "1000", "100"),
         ...move(MAIN, BOT, "2026-04-02T09:00:00Z", leg(BONK, "1000", "100")),
         swap(BOT, "2026-05-02T12:00:00Z", leg(BONK, "1000", "150"), leg(USDC, "150", "150")),
         // Bought DEAD in the main wallet and sold it there: cost is from the same wallet.
-        swap(MAIN, "2026-05-03T09:00:00Z", leg(USDC, "200", "200"), leg(DEAD, "100", "200")),
-        swap(MAIN, "2026-05-04T09:00:00Z", leg(DEAD, "100", "250"), leg(USDC, "250", "250")),
+        buy("2026-05-03T09:00:00Z", DEAD, "100", "200"),
+        sell("2026-05-04T09:00:00Z", DEAD, "100", "250"),
       ],
     });
 

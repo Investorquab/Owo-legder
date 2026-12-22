@@ -1,23 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { parseRateCsv } from "../src/fx";
 import { readLedger } from "../src/ledger";
 import { computeNg2026 } from "../src/packs/ng-2026";
-import type { GroupWallet } from "../src/types";
-import { BONK, DEAD, leg, MAIN, opening, swap, USDC } from "./build";
+import { BONK, DEAD, MAIN, opening, USDC } from "./build";
+import { nfemTable } from "./helpers/ng-2026";
+import { buy, sell } from "./helpers/trades";
+import { soloGroup as me } from "./helpers/wallets";
 
-const nfem = parseRateCsv(
-  ["date,rate", "2025-12-31,1450", "2026-01-02,1500", "2026-03-06,1500"].join("\n"),
-  { id: "cbn-nfem-usdngn", pair: "NGN per USD", source: "CBN NFEM", retrieved: "2026-12-13" },
-);
-
-const me: GroupWallet[] = [{ address: MAIN, label: "Main", proof: "signed" }];
+const nfem = nfemTable("2025-12-31,1450", "2026-01-02,1500", "2026-03-06,1500");
 
 describe("Nigeria 2026 partial-cost sale counts", () => {
   it("counts one sale whose cost basis is partly unknown", () => {
     // 5 BONK with no cost, then 5 BONK at $10. Selling 8 uses both lots (FIFO): partial cost.
     const r = readLedger({
       wallets: me,
-      events: [swap(MAIN, "2026-03-06T10:00:00Z", leg(BONK, "8", "80"), leg(USDC, "80", "80"))],
+      events: [sell("2026-03-06T10:00:00Z", BONK, "8", "80")],
       opening: [opening(MAIN, BONK, "5", null), opening(MAIN, BONK, "5", "10")],
     });
     expect(r.disposals.map((d) => d.costStatus)).toEqual(["partial"]);
@@ -30,7 +26,7 @@ describe("Nigeria 2026 partial-cost sale counts", () => {
     // 10 BONK bought at $10 in total; sale uses only that lot: known cost.
     const r = readLedger({
       wallets: me,
-      events: [swap(MAIN, "2026-03-06T10:00:00Z", leg(BONK, "10", "100"), leg(USDC, "100", "100"))],
+      events: [sell("2026-03-06T10:00:00Z", BONK, "10", "100")],
       opening: [opening(MAIN, BONK, "10", "10")],
     });
     const ng = computeNg2026(r, nfem);
@@ -44,9 +40,9 @@ describe("Nigeria 2026 partial-cost sale counts", () => {
     const r = readLedger({
       wallets: me,
       events: [
-        swap(MAIN, "2026-03-06T10:00:00Z", leg(BONK, "8", "80"), leg(USDC, "80", "80")),
-        swap(MAIN, "2026-03-06T11:00:00Z", leg(DEAD, "8", "80"), leg(USDC, "80", "80")),
-        swap(MAIN, "2026-03-06T12:00:00Z", leg(USDC, "10", "10"), leg(BONK, "10", "10")),
+        sell("2026-03-06T10:00:00Z", BONK, "8", "80"),
+        sell("2026-03-06T11:00:00Z", DEAD, "8", "80"),
+        buy("2026-03-06T12:00:00Z", BONK, "10", "10"),
       ],
       opening: [
         opening(MAIN, BONK, "5", null),

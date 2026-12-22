@@ -1,17 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { parseRateCsv } from "../src/fx";
 import { readLedger } from "../src/ledger";
 import { computeNg2026 } from "../src/packs/ng-2026";
-import type { GroupWallet } from "../src/types";
 import { BONK, DEAD, leg, MAIN, opening, swap, USDC } from "./build";
-
-const me: GroupWallet[] = [{ address: MAIN, label: "Main", proof: "signed" }];
-const nfem = parseRateCsv(["date,rate", "2026-03-06,1500"].join("\n"), {
-  id: "cbn-nfem-usdngn",
-  pair: "NGN per USD",
-  source: "CBN NFEM",
-  retrieved: "2026-12-13",
-});
+import { ngNfem as nfem } from "./helpers/ng-2026";
+import { soloGroup as me } from "./helpers/wallets";
 
 describe("a leg with a market price kind but no USD value", () => {
   it.each([
@@ -44,12 +36,10 @@ describe("a leg with a market price kind but no USD value", () => {
     const r = readLedger({
       wallets: me,
       events: [
-        swap(
-          MAIN,
-          "2026-03-06T10:00:00Z",
-          leg(USDC, "100", "100", { kind: "trade", ref: "t" }),
-          { ...leg(BONK, "1000", null), price: { kind: "trade", ref: "t" } },
-        ),
+        swap(MAIN, "2026-03-06T10:00:00Z", leg(USDC, "100", "100", { kind: "trade", ref: "t" }), {
+          ...leg(BONK, "1000", null),
+          price: { kind: "trade", ref: "t" },
+        }),
       ],
       opening: [opening(MAIN, USDC, "100", "100")],
     });

@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { readLedger } from "../src/ledger";
 import { computeZa2027 } from "../src/packs/za-2027";
 import { BONK, DEAD, leg, MAIN, opening, swap, USDC } from "./build";
-
-const wallets = [{ address: MAIN, label: "Main", proof: "signed" as const }];
+import { buy, sell } from "./helpers/trades";
+import { zaWallets as wallets } from "./helpers/za-2027";
 
 describe("South Africa 2027: unpriced sales are counted", () => {
   it("counts an in-year sale with no USD value as unpriced", () => {
@@ -24,8 +24,8 @@ describe("South Africa 2027: unpriced sales are counted", () => {
       opening: [opening(MAIN, DEAD, "5", "5"), opening(MAIN, USDC, "1000", "1000")],
       events: [
         swap(MAIN, "2026-03-06T10:00:00Z", leg(DEAD, "5", null), leg(BONK, "1", null)),
-        swap(MAIN, "2026-04-01T10:00:00Z", leg(USDC, "100", "100"), leg(BONK, "100", "100")),
-        swap(MAIN, "2026-06-01T10:00:00Z", leg(BONK, "100", "150"), leg(USDC, "150", "150")),
+        buy("2026-04-01T10:00:00Z", BONK, "100", "100"),
+        sell("2026-06-01T10:00:00Z", BONK, "100", "150"),
       ],
     });
     const za = computeZa2027(r);
@@ -38,8 +38,8 @@ describe("South Africa 2027: unpriced sales are counted", () => {
       wallets,
       opening: [opening(MAIN, USDC, "1000", "1000")],
       events: [
-        swap(MAIN, "2026-04-01T10:00:00Z", leg(USDC, "1000", "1000"), leg(BONK, "1000", "1000")),
-        swap(MAIN, "2026-06-01T10:00:00Z", leg(BONK, "1000", "1200"), leg(USDC, "1200", "1200")),
+        buy("2026-04-01T10:00:00Z", BONK, "1000", "1000"),
+        sell("2026-06-01T10:00:00Z", BONK, "1000", "1200"),
       ],
     });
     const za = computeZa2027(r);

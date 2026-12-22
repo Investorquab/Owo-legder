@@ -1,29 +1,19 @@
 import { describe, expect, it } from "vitest";
 import { computeUk2026 } from "../src/packs/uk-2026";
-import { hmrcUsdMonthly } from "../src/rates/hmrc-monthly";
 import type { ChainEvent, GroupWallet } from "../src/types";
 import { airdrop, BONK, leg, MAIN, OLD, opening, STRANGER, swap, t, USDC } from "./build";
+import { sell } from "./helpers/trades";
+import { ukRates as rates } from "./helpers/uk-2026";
 
 const group: GroupWallet[] = [
   { address: MAIN, label: "Main", proof: "signed" },
   { address: OLD, label: "Old", proof: "unproven" },
 ];
-const rates = hmrcUsdMonthly();
 
-const provenSale = swap(
-  MAIN,
-  "2026-05-10T10:00:00Z",
-  leg(BONK, "500", "1000"),
-  leg(USDC, "1000", "1000"),
-);
+const provenSale = sell("2026-05-10T10:00:00Z", BONK, "500", "1000");
 const provenIncome = airdrop(MAIN, "2026-05-20T10:00:00Z", leg(BONK, "50", "100"));
 
-const unprovenSwap = swap(
-  OLD,
-  "2026-06-01T10:00:00Z",
-  leg(BONK, "1000", "2000"),
-  leg(USDC, "2000", "2000"),
-);
+const unprovenSwap = swap(OLD, "2026-06-01T10:00:00Z", leg(BONK, "1000", "2000"), leg(USDC, "2000", "2000"));
 const unprovenIncome = airdrop(OLD, "2026-06-02T10:00:00Z", leg(BONK, "300", "600"));
 const unprovenOutflow: ChainEvent = {
   kind: "transfer",

@@ -1,13 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { readLedger } from "../src/ledger";
-import { BONK, leg, MAIN, opening, swap, USDC } from "./build";
+import { BONK, MAIN, opening, USDC } from "./build";
+import { buy, sell } from "./helpers/trades";
 
 describe("event order before FIFO", () => {
   it("sorts a newer-first input into chronological order and consumes the oldest lot first", () => {
     // Two buys of BONK, with the newer one listed first in the input, then one sale.
-    const older = swap(MAIN, "2026-02-01T10:00:00Z", leg(USDC, "100", "100"), leg(BONK, "10", "100"));
-    const newer = swap(MAIN, "2026-03-01T10:00:00Z", leg(USDC, "200", "200"), leg(BONK, "10", "200"));
-    const sale = swap(MAIN, "2026-04-01T10:00:00Z", leg(BONK, "10", "450"), leg(USDC, "450", "450"));
+    const older = buy("2026-02-01T10:00:00Z", BONK, "10", "100");
+    const newer = buy("2026-03-01T10:00:00Z", BONK, "10", "200");
+    const sale = sell("2026-04-01T10:00:00Z", BONK, "10", "450");
 
     const r = readLedger({
       wallets: [{ address: MAIN, label: "Main", proof: "signed" }],

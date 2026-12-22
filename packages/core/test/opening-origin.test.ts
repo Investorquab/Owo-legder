@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { readLedger } from "../src/ledger";
 import type { GroupWallet } from "../src/types";
-import { BONK, leg, MAIN, opening, swap, USDC } from "./build";
+import { BONK, MAIN, opening, USDC } from "./build";
+import { buy } from "./helpers/trades";
 
 const me: GroupWallet[] = [{ address: MAIN, label: MAIN, proof: "signed" }];
 
@@ -24,7 +25,7 @@ describe("opening lots carry their origin", () => {
   it("reports opening origin on the slice when a sale draws from an opening lot", () => {
     const r = readLedger({
       wallets: me,
-      events: [swap(MAIN, "2026-02-01T10:00:00Z", leg(USDC, "10", "10"), leg(BONK, "1", "10"))],
+      events: [buy("2026-02-01T10:00:00Z", BONK, "1", "10")],
       opening: [opening(MAIN, USDC, "100", "100")],
     });
     const sale = r.disposals.find((d) => d.mint === USDC);

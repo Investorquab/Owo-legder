@@ -1,11 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { hmrcUsdMonthly } from "../src/rates/hmrc-monthly";
 import { computeUk2026 } from "../src/packs/uk-2026";
-import type { GroupWallet } from "../src/types";
 import { BONK, leg, MAIN, opening, swap, USDC } from "./build";
-
-const group: GroupWallet[] = [{ address: MAIN, label: "Main", proof: "signed" }];
-const rates = hmrcUsdMonthly();
+import { sell } from "./helpers/trades";
+import { ukRates as rates } from "./helpers/uk-2026";
+import { soloGroup as group } from "./helpers/wallets";
 
 describe("UK 2026 to 2027 unpriced sales", () => {
   it("counts unpriced sales separately from counted ones", () => {
@@ -13,8 +11,8 @@ describe("UK 2026 to 2027 unpriced sales", () => {
     const held = opening(MAIN, BONK, "3000", "4000");
     const events = [
       // Two sales with a USD price: counted.
-      swap(MAIN, "2026-05-10T10:00:00Z", leg(BONK, "1000", "1336.1"), leg(USDC, "1336.1", "1336.1")),
-      swap(MAIN, "2026-06-10T10:00:00Z", leg(BONK, "1000", "1339.9"), leg(USDC, "1339.9", "1339.9")),
+      sell("2026-05-10T10:00:00Z", BONK, "1000", "1336.1"),
+      sell("2026-06-10T10:00:00Z", BONK, "1000", "1339.9"),
       // One sale with no price on either leg: unpriced, so no gain in pounds.
       swap(MAIN, "2026-08-20T10:00:00Z", leg(BONK, "1000", null), leg(USDC, "1000", null)),
     ];

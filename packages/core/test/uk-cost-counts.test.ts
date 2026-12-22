@@ -1,21 +1,21 @@
 import { describe, expect, it } from "vitest";
 import { computeUk2026 } from "../src/packs/uk-2026";
-import { hmrcUsdMonthly } from "../src/rates/hmrc-monthly";
 import type { GroupWallet } from "../src/types";
-import { BONK, DEAD, leg, MAIN, OLD, opening, swap, USDC } from "./build";
+import { BONK, DEAD, MAIN, OLD, opening } from "./build";
+import { sell } from "./helpers/trades";
+import { ukRates as rates } from "./helpers/uk-2026";
 
 const group: GroupWallet[] = [
   { address: MAIN, label: "Main", proof: "signed" },
   { address: OLD, label: "Old", proof: "unproven" },
 ];
-const rates = hmrcUsdMonthly();
 
 describe("UK 2026 to 2027 cost counts", () => {
   it("counts sales with no matched cost as unknownCost", () => {
     // MAIN never bought BONK in our history, so both sales have no matched cost at all.
     const events = [
-      swap(MAIN, "2026-06-01T10:00:00Z", leg(BONK, "1000", "1339.9"), leg(USDC, "1339.9", "1339.9")),
-      swap(MAIN, "2026-07-01T10:00:00Z", leg(BONK, "200", "267.98"), leg(USDC, "267.98", "267.98")),
+      sell("2026-06-01T10:00:00Z", BONK, "1000", "1339.9"),
+      sell("2026-07-01T10:00:00Z", BONK, "200", "267.98"),
     ];
     const r = computeUk2026({ wallets: group, events }, rates);
 
@@ -33,8 +33,8 @@ describe("UK 2026 to 2027 cost counts", () => {
     // DEAD is never bought here, so that sale has no matched cost.
     const held = opening(MAIN, BONK, "500", "670");
     const events = [
-      swap(MAIN, "2026-08-20T10:00:00Z", leg(BONK, "1000", "1336.7"), leg(USDC, "1336.7", "1336.7")),
-      swap(MAIN, "2026-09-01T10:00:00Z", leg(DEAD, "100", "133.67"), leg(USDC, "133.67", "133.67")),
+      sell("2026-08-20T10:00:00Z", BONK, "1000", "1336.7"),
+      sell("2026-09-01T10:00:00Z", DEAD, "100", "133.67"),
     ];
     const r = computeUk2026({ wallets: group, events, opening: [held] }, rates);
 

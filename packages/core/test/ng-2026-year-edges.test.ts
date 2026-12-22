@@ -2,8 +2,9 @@ import { describe, expect, it } from "vitest";
 import { parseRateCsv } from "../src/fx";
 import { readLedger } from "../src/ledger";
 import { computeNg2026 } from "../src/packs/ng-2026";
-import type { GroupWallet } from "../src/types";
-import { airdrop, BONK, leg, MAIN, opening, swap, USDC } from "./build";
+import { airdrop, BONK, leg, MAIN, opening, USDC } from "./build";
+import { buy } from "./helpers/trades";
+import { soloGroup as me } from "./helpers/wallets";
 
 // A rate table that covers the last day of 2026 and the days just after it, so that rows
 // outside the tax year are priced rather than failing on a rate gap.
@@ -12,17 +13,15 @@ const nfem = parseRateCsv(
   { id: "cbn-nfem-usdngn", pair: "NGN per USD", source: "CBN NFEM", retrieved: "2027-01-03" },
 );
 
-const me: GroupWallet[] = [{ address: MAIN, label: "Main", proof: "signed" }];
-
 describe("Nigeria 2026 pack, tax year edges", () => {
   it("includes a disposal on the last day of 2026 and excludes one the day after", () => {
     const r = readLedger({
       wallets: me,
       events: [
         // 31 Dec 2026 10:00 UTC is 31 Dec in Lagos: the last day of the tax year, included.
-        swap(MAIN, "2026-12-31T10:00:00Z", leg(USDC, "10", "10"), leg(BONK, "10", "10")),
+        buy("2026-12-31T10:00:00Z", BONK, "10", "10"),
         // 2 Jan 2027 10:00 UTC is 2 Jan in Lagos: after the tax year, excluded.
-        swap(MAIN, "2027-01-02T10:00:00Z", leg(USDC, "10", "10"), leg(BONK, "10", "10")),
+        buy("2027-01-02T10:00:00Z", BONK, "10", "10"),
       ],
       opening: [opening(MAIN, USDC, "30", "30")],
     });

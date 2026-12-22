@@ -1,24 +1,10 @@
 // A disposal left with only dust after same-day matching must not draw on later acquisitions.
 import { describe, expect, it } from "vitest";
-import { D } from "../src/money";
-import { matchUk, type UkTrade } from "../src/packs/uk-match";
+import { matchUk } from "../src/packs/uk-match";
+import { ukTrader } from "./helpers/uk-match";
 
 const M = "TokenMint1111111111111111111111111111111111";
-let n = 0;
-function tr(date: string, side: "buy" | "sell", qty: string, gbp: string): UkTrade {
-  n += 1;
-  return {
-    id: `d${n}`,
-    mint: M,
-    symbol: "TOK",
-    date,
-    time: Date.parse(`${date}T12:00:00Z`) / 1000 + n,
-    wallet: "W",
-    side,
-    qty: D(qty),
-    gbp: D(gbp),
-  };
-}
+const tr = ukTrader("d", M);
 
 describe("dust remainder after same-day matching", () => {
   it("leaves a 30-day acquisition untouched and in the pool at full value", () => {

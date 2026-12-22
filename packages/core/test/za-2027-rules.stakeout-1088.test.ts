@@ -2,10 +2,9 @@ import { describe, expect, it } from "vitest";
 import { readLedger } from "../src/ledger";
 import { computeZa2027 } from "../src/packs/za-2027";
 import { leg, MAIN, opening, swap, USDC } from "./build";
-
-const TOK = "TokenMint1111111111111111111111111111111111";
-const wallets = [{ address: MAIN, label: "Main", proof: "signed" as const }];
-const nil = { kind: "nil" as const, evidence: "pool had no trades for 30 days" };
+import { nil } from "./helpers/ng-2026";
+import { buy, sell } from "./helpers/trades";
+import { TOK, zaWallets as wallets } from "./helpers/za-2027";
 
 describe("South Africa 2027: disposal rules", () => {
   it("lists no nil rule for a disposal with a real price", () => {
@@ -14,8 +13,8 @@ describe("South Africa 2027: disposal rules", () => {
       wallets,
       opening: [opening(MAIN, USDC, "1000", "1000")],
       events: [
-        swap(MAIN, "2026-04-01T10:00:00Z", leg(USDC, "1000", "1000"), leg(TOK, "1000", "1000")),
-        swap(MAIN, "2026-06-01T10:00:00Z", leg(TOK, "1000", "1100"), leg(USDC, "1100", "1100")),
+        buy("2026-04-01T10:00:00Z", TOK, "1000", "1000"),
+        sell("2026-06-01T10:00:00Z", TOK, "1000", "1100"),
       ],
     });
     const report = computeZa2027(r);

@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { readLedger } from "../src/ledger";
 import type { GroupWallet } from "../src/types";
-import { BONK, BOT, leg, MAIN, opening, swap, t, USDC } from "./build";
+import { BONK, BOT, MAIN, opening, t } from "./build";
+import { sell } from "./helpers/trades";
 
 const signed = (address: string): GroupWallet => ({ address, label: address, proof: "signed" });
 
@@ -14,7 +15,7 @@ describe("opening lots across a wallet group", () => {
     // Sell 4 BONK in MAIN for $100, smaller than the oldest lot (10).
     const r = readLedger({
       wallets: [signed(MAIN), signed(BOT)],
-      events: [swap(MAIN, "2026-01-10T00:00:00Z", leg(BONK, "4", "100"), leg(USDC, "100", "100"))],
+      events: [sell("2026-01-10T00:00:00Z", BONK, "4", "100")],
       opening: [botNew, mainOld],
     });
 

@@ -3,9 +3,8 @@ import { readLedger } from "../src/ledger";
 import { D } from "../src/money";
 import { computeZa2027 } from "../src/packs/za-2027";
 import { BONK, DEAD, leg, MAIN, opening, swap, USDC } from "./build";
-
-const TOK = "TokenMint1111111111111111111111111111111111";
-const wallets = [{ address: MAIN, label: "Main", proof: "signed" as const }];
+import { sell } from "./helpers/trades";
+import { TOK, zaWallets as wallets } from "./helpers/za-2027";
 
 describe("South Africa 2027: USD gain totals skip unpriced disposals", () => {
   it("sums only the priced gainUsd values and counts the unpriced sale", () => {
@@ -15,7 +14,7 @@ describe("South Africa 2027: USD gain totals skip unpriced disposals", () => {
       events: [
         // Priced: sells 1,000 TOK (cost 500) for 1,500 USD, a gain of 1,000 USD.
         swap(MAIN, "2026-04-01T10:00:00Z", leg(USDC, "1000", "500"), leg(TOK, "1000", "500")),
-        swap(MAIN, "2026-06-01T10:00:00Z", leg(TOK, "1000", "1500"), leg(USDC, "1500", "1500")),
+        sell("2026-06-01T10:00:00Z", TOK, "1000", "1500"),
         // Unpriced: sells 5 DEAD for 1 BONK with no price on either leg.
         swap(MAIN, "2026-07-01T10:00:00Z", leg(DEAD, "5", null), leg(BONK, "1", null)),
       ],

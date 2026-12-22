@@ -1,14 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { hmrcUsdMonthly } from "../src/rates/hmrc-monthly";
 import { computeUk2026 } from "../src/packs/uk-2026";
 import type { GroupWallet } from "../src/types";
-import { BONK, MAIN, OLD, swap, leg, USDC } from "./build";
+import { BONK, leg, MAIN, OLD } from "./build";
+import { sell } from "./helpers/trades";
+import { ukRates as rates } from "./helpers/uk-2026";
 
 const group: GroupWallet[] = [
   { address: MAIN, label: "Main", proof: "signed" },
   { address: OLD, label: "Old", proof: "unproven" },
 ];
-const rates = hmrcUsdMonthly();
 
 describe("UK 2026 to 2027, tokens received from outside the group", () => {
   it("pools tokens sent in from outside the group at unknown cost, and matches a later sale to them", () => {
@@ -23,7 +23,7 @@ describe("UK 2026 to 2027, tokens received from outside the group", () => {
         counterparty: OLD,
         leg: leg(BONK, "1000", "1350.2"),
       },
-      swap(MAIN, "2026-08-20T10:00:00Z", leg(BONK, "400", "600"), leg(USDC, "600", "600")),
+      sell("2026-08-20T10:00:00Z", BONK, "400", "600"),
     ];
     const r = computeUk2026({ wallets: group, events }, rates);
 

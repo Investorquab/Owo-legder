@@ -11,6 +11,7 @@ describe("UK 2026 pack citations", () => {
   it("gives every rule a non-empty source and url", () => {
     for (const r of uk2026.rules) {
       expect(r.source.trim(), r.id).not.toBe("");
+      if (r.url === undefined) throw new Error(`${r.id} has no url`);
       expect(r.url.trim(), r.id).not.toBe("");
     }
   });

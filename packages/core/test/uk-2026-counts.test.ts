@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { computeUk2026 } from "../src/packs/uk-2026";
-import { hmrcUsdMonthly } from "../src/rates/hmrc-monthly";
 import type { GroupWallet } from "../src/types";
 import { BONK, leg, MAIN, move, OLD, opening, swap, USDC } from "./build";
+import { sell } from "./helpers/trades";
+import { ukRates as rates } from "./helpers/uk-2026";
 
 const MEME = "Meme1111111111111111111111111111111111111111";
 const TOKENX = "TokenX11111111111111111111111111111111111111";
@@ -12,20 +13,19 @@ const group: GroupWallet[] = [
   { address: MAIN, label: "Main", proof: "signed" },
   { address: OLD, label: "Old", proof: "unproven" },
 ];
-const rates = hmrcUsdMonthly();
 
 describe("UK 2026 to 2027 report counts", () => {
   it("counts sales by cost status and pricing", () => {
     const events = [
       // Known cost: 1000 BONK held since 2025 at $1,341, sell 100 in the tax year.
-      swap(MAIN, "2026-05-10T10:00:00Z", leg(BONK, "100", "134.1"), leg(USDC, "134.1", "134.1")),
+      sell("2026-05-10T10:00:00Z", BONK, "100", "134.1"),
       // Partial cost: 1000 bought at $1,341, plus 1000 received from an unproven wallet with no cost;
       // selling 1000 uses the pool at average cost, so half is unknown.
       ...move(OLD, MAIN, "2025-09-01T10:00:00Z", leg(MEME, "1000", "0")),
-      swap(MAIN, "2026-05-10T11:00:00Z", leg(MEME, "1000", "1350.2"), leg(USDC, "1350.2", "1350.2")),
+      sell("2026-05-10T11:00:00Z", MEME, "1000", "1350.2"),
       // Unknown cost: 1000 received from an unproven wallet only, sold for a priced amount.
       ...move(OLD, MAIN, "2025-09-02T10:00:00Z", leg(TOKENX, "1000", "0")),
-      swap(MAIN, "2026-05-11T10:00:00Z", leg(TOKENX, "1000", "1350.2"), leg(USDC, "1350.2", "1350.2")),
+      sell("2026-05-11T10:00:00Z", TOKENX, "1000", "1350.2"),
       // Unpriced: a sale whose proceeds cannot be valued at all.
       swap(
         MAIN,

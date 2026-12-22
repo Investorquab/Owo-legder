@@ -1,17 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { parseRateCsv } from "../src/fx";
 import { readLedger } from "../src/ledger";
 import { computeNg2026 } from "../src/packs/ng-2026";
-import type { GroupWallet } from "../src/types";
 import { airdrop, BONK, DEAD, leg, MAIN } from "./build";
+import { nfemTable } from "./helpers/ng-2026";
+import { soloGroup as me } from "./helpers/wallets";
 
 // Same CBN-shaped table as ng-2026.test.ts; it covers both 31 Dec 2025 and 6 Mar 2026.
-const nfem = parseRateCsv(
-  ["date,rate", "2025-12-31,1450", "2026-01-02,1500", "2026-03-06,1500"].join("\n"),
-  { id: "cbn-nfem-usdngn", pair: "NGN per USD", source: "CBN NFEM", retrieved: "2026-12-13" },
-);
-
-const me: GroupWallet[] = [{ address: MAIN, label: "Main", proof: "signed" }];
+const nfem = nfemTable("2025-12-31,1450", "2026-01-02,1500", "2026-03-06,1500");
 
 describe("Nigeria 2026 pack, airdrops outside the tax year", () => {
   it("leaves an airdrop received in 2025 out of the 2026 income", () => {

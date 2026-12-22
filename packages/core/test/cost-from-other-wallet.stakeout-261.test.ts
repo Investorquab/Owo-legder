@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { readLedger } from "../src/ledger";
 import type { GroupWallet, OpeningLot } from "../src/types";
-import { BONK, BOT, leg, MAIN, opening, swap, USDC } from "./build";
+import { BONK, BOT, MAIN, opening } from "./build";
+import { sell } from "./helpers/trades";
 
 const signed = (address: string): GroupWallet => ({ address, label: address, proof: "signed" });
 
@@ -13,7 +14,7 @@ describe("costFromOtherWallet", () => {
     const nullWallet = { address: null, label: "none", proof: "signed" } as unknown as GroupWallet;
     const r = readLedger({
       wallets: [nullWallet, signed(MAIN)],
-      events: [swap(MAIN, "2026-03-01T10:00:00Z", leg(BONK, "10", "150"), leg(USDC, "150", "150"))],
+      events: [sell("2026-03-01T10:00:00Z", BONK, "10", "150")],
       opening: [nullWalletLot],
     });
     const sale = r.disposals.find((d) => d.mint === BONK);
@@ -25,7 +26,7 @@ describe("costFromOtherWallet", () => {
   it("is true when the consumed known-cost lot was bought in a different real wallet", () => {
     const r = readLedger({
       wallets: [signed(MAIN), signed(BOT)],
-      events: [swap(MAIN, "2026-03-01T10:00:00Z", leg(BONK, "10", "150"), leg(USDC, "150", "150"))],
+      events: [sell("2026-03-01T10:00:00Z", BONK, "10", "150")],
       opening: [opening(BOT, BONK, "10", "100")],
     });
     const sale = r.disposals.find((d) => d.mint === BONK);

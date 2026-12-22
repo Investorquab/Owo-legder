@@ -3,8 +3,8 @@ import { readLedger } from "../src/ledger";
 import { D } from "../src/money";
 import { computeZa2027, ZA_USD_RATE } from "../src/packs/za-2027";
 import { DEAD, leg, MAIN, opening, swap, USDC } from "./build";
-
-const wallets = [{ address: MAIN, label: "Main", proof: "signed" as const }];
+import { sell } from "./helpers/trades";
+import { zaWallets as wallets } from "./helpers/za-2027";
 
 describe("South Africa 2027: the nil rule on each disposal row", () => {
   it("adds the nil rule only to a disposal priced at nil", () => {
@@ -18,7 +18,7 @@ describe("South Africa 2027: the nil rule on each disposal row", () => {
         // Sells a nil-valued token for nothing: the row is priced at nil.
         swap(MAIN, "2026-05-01T10:00:00Z", leg(DEAD, "5", "0", nil), leg(USDC, "0", "0", nil)),
         // Sells a priced token at a gain: the row is priced at a trade.
-        swap(MAIN, "2026-06-01T10:00:00Z", leg(USDC, "1000", proceeds), leg(USDC, proceeds, proceeds)),
+        sell("2026-06-01T10:00:00Z", USDC, "1000", proceeds),
       ],
     });
     const report = computeZa2027(r);

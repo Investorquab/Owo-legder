@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { readLedger } from "../src/ledger";
 import type { GroupWallet } from "../src/types";
-import { BONK, BOT, leg, MAIN, opening, swap, t, USDC } from "./build";
+import { BONK, BOT, MAIN, opening, t } from "./build";
+import { sell } from "./helpers/trades";
 
 const signed = (address: string): GroupWallet => ({ address, label: address, proof: "signed" });
 
@@ -12,7 +13,7 @@ describe("opening lots outside the group", () => {
     const mainLot = { ...opening(MAIN, BONK, "5", "25"), acquiredAt: t("2025-06-01T00:00:00Z") };
     const r = readLedger({
       wallets: [signed(MAIN)],
-      events: [swap(MAIN, "2026-02-01T10:00:00Z", leg(BONK, "12", "120"), leg(USDC, "120", "120"))],
+      events: [sell("2026-02-01T10:00:00Z", BONK, "12", "120")],
       opening: [botLot, mainLot],
     });
     const sale = r.disposals.find((d) => d.mint === BONK);
@@ -30,7 +31,7 @@ describe("opening lots outside the group", () => {
     const older = { ...opening(MAIN, BONK, "10", "100"), acquiredAt: t("2025-03-01T00:00:00Z") };
     const r = readLedger({
       wallets: [signed(MAIN)],
-      events: [swap(MAIN, "2026-02-01T10:00:00Z", leg(BONK, "4", "80"), leg(USDC, "80", "80"))],
+      events: [sell("2026-02-01T10:00:00Z", BONK, "4", "80")],
       opening: [newer, older],
     });
     const sale = r.disposals.find((d) => d.mint === BONK);

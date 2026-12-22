@@ -1,24 +1,10 @@
 // Sell days must be matched in date order, whatever order the trades arrive in.
 import { describe, expect, it } from "vitest";
-import { D } from "../src/money";
-import { matchUk, type UkMatchResult, type UkTrade } from "../src/packs/uk-match";
+import { matchUk, type UkMatchResult } from "../src/packs/uk-match";
+import { ukTrader } from "./helpers/uk-match";
 
 const M = "TokenMint1111111111111111111111111111111111";
-let n = 0;
-function tr(date: string, side: "buy" | "sell", qty: string, gbp: string): UkTrade {
-  n += 1;
-  return {
-    id: `o${n}`,
-    mint: M,
-    symbol: "TOK",
-    date,
-    time: Date.parse(`${date}T12:00:00Z`) / 1000 + n,
-    wallet: "W",
-    side,
-    qty: D(qty),
-    gbp: D(gbp),
-  };
-}
+const tr = ukTrader("o", M);
 
 function summary(r: UkMatchResult) {
   return {

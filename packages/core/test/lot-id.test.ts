@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { readLedger } from "../src/ledger";
 import type { GroupWallet } from "../src/types";
-import { BONK, leg, MAIN, opening, swap, USDC } from "./build";
+import { BONK, MAIN, opening, USDC } from "./build";
+import { buy, sell } from "./helpers/trades";
 
 const wallets: GroupWallet[] = [{ address: MAIN, label: MAIN, proof: "signed" }];
 
@@ -10,8 +11,8 @@ describe("lot ids", () => {
     const r = readLedger({
       wallets,
       events: [
-        swap(MAIN, "2026-02-01T10:00:00Z", leg(USDC, "100", "100"), leg(BONK, "10", "100")),
-        swap(MAIN, "2026-03-01T10:00:00Z", leg(USDC, "200", "200"), leg(BONK, "10", "200")),
+        buy("2026-02-01T10:00:00Z", BONK, "10", "100"),
+        buy("2026-03-01T10:00:00Z", BONK, "10", "200"),
       ],
       opening: [opening(MAIN, USDC, "300", "300")],
     });
@@ -28,9 +29,9 @@ describe("lot ids", () => {
     const r = readLedger({
       wallets,
       events: [
-        swap(MAIN, "2026-02-01T10:00:00Z", leg(USDC, "100", "100"), leg(BONK, "10", "100")),
-        swap(MAIN, "2026-03-01T10:00:00Z", leg(USDC, "200", "200"), leg(BONK, "10", "200")),
-        swap(MAIN, "2026-04-01T10:00:00Z", leg(BONK, "15", "450"), leg(USDC, "450", "450")),
+        buy("2026-02-01T10:00:00Z", BONK, "10", "100"),
+        buy("2026-03-01T10:00:00Z", BONK, "10", "200"),
+        sell("2026-04-01T10:00:00Z", BONK, "15", "450"),
       ],
       opening: [opening(MAIN, USDC, "300", "300")],
     });

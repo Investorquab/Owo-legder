@@ -12,8 +12,6 @@ describe("uk-2026 rule text", () => {
     const losses = uk2026.rules.find((r) => r.id === "uk-losses");
     expect(losses).toBeDefined();
     expect(losses?.text).toContain("Losses in the year reduce gains in full");
-    expect(losses?.text).toContain(
-      "Losses brought forward only bring gains down to the £3,000 allowance.",
-    );
+    expect(losses?.text).toContain("Losses brought forward only bring gains down to the £3,000 allowance.");
   });
 });

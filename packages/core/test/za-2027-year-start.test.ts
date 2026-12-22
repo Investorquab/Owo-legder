@@ -2,10 +2,9 @@ import { describe, expect, it } from "vitest";
 import { readLedger } from "../src/ledger";
 import { D } from "../src/money";
 import { computeZa2027, ZA_USD_RATE } from "../src/packs/za-2027";
-import { leg, MAIN, opening, swap, USDC } from "./build";
-
-const TOK = "TokenMint1111111111111111111111111111111111";
-const wallets = [{ address: MAIN, label: "Main", proof: "signed" as const }];
+import { MAIN, opening, USDC } from "./build";
+import { buy, sell } from "./helpers/trades";
+import { TOK, zaWallets as wallets } from "./helpers/za-2027";
 
 /** Buys 1,000 TOK for $1,000 in 2025, then sells them at `sellAt` for a gain of `gainZar` rand. */
 function sellAfterBuying(gainZar: number, sellAt: string) {
@@ -14,10 +13,7 @@ function sellAfterBuying(gainZar: number, sellAt: string) {
   return readLedger({
     wallets,
     opening: [opening(MAIN, USDC, "1000", "1000")],
-    events: [
-      swap(MAIN, "2025-06-01T10:00:00Z", leg(USDC, "1000", "1000"), leg(TOK, "1000", "1000")),
-      swap(MAIN, sellAt, leg(TOK, "1000", proceeds), leg(USDC, proceeds, proceeds)),
-    ],
+    events: [buy("2025-06-01T10:00:00Z", TOK, "1000", "1000"), sell(sellAt, TOK, "1000", proceeds)],
   });
 }
 

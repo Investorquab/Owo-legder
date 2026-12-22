@@ -17,7 +17,10 @@ describe("UK 2026 rule sources", () => {
   });
 
   it("starts every manual-based rule source with the manual reference", () => {
-    for (const r of uk2026.rules.filter((x) => x.url.includes("cryptoassets-manual"))) {
+    for (const r of uk2026.rules.filter((x) => {
+      if (x.url === undefined) throw new Error(`${x.id} has no url`);
+      return x.url.includes("cryptoassets-manual");
+    })) {
       expect(r.source.startsWith(`${MANUAL}, CRYPTO`), r.id).toBe(true);
     }
   });

@@ -1,24 +1,10 @@
 // Sales recorded out of chronological order must still be matched earliest-dated first.
 import { describe, expect, it } from "vitest";
-import { D } from "../src/money";
-import { matchUk, type UkTrade } from "../src/packs/uk-match";
+import { matchUk } from "../src/packs/uk-match";
+import { ukTrader } from "./helpers/uk-match";
 
 const M = "TokenMint2222222222222222222222222222222222";
-let n = 0;
-function tr(date: string, side: "buy" | "sell", qty: string, gbp: string): UkTrade {
-  n += 1;
-  return {
-    id: `s${n}`,
-    mint: M,
-    symbol: "TOK",
-    date,
-    time: Date.parse(`${date}T12:00:00Z`) / 1000 + n,
-    wallet: "W",
-    side,
-    qty: D(qty),
-    gbp: D(gbp),
-  };
-}
+const tr = ukTrader("s", M);
 
 describe("sales listed out of chronological order", () => {
   it("matches the earlier-dated sale to the shared 30 day acquisition first", () => {

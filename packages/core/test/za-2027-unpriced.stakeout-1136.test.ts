@@ -2,9 +2,8 @@ import { describe, expect, it } from "vitest";
 import { readLedger } from "../src/ledger";
 import { computeZa2027 } from "../src/packs/za-2027";
 import { leg, MAIN, opening, swap, USDC } from "./build";
-
-const TOK = "TokenMint1111111111111111111111111111111111";
-const wallets = [{ address: MAIN, label: "Main", proof: "signed" as const }];
+import { sell } from "./helpers/trades";
+import { TOK, zaWallets as wallets } from "./helpers/za-2027";
 
 describe("South Africa 2027: unpriced disposals", () => {
   it("counts unpriced sales as the rows with no USD gain, and the rest as priced", () => {
@@ -13,7 +12,7 @@ describe("South Africa 2027: unpriced disposals", () => {
       opening: [opening(MAIN, TOK, "1500", "1500")],
       events: [
         // Priced sale: 500 TOK sold for $600 against $500 of cost.
-        swap(MAIN, "2026-06-01T10:00:00Z", leg(TOK, "500", "600"), leg(USDC, "600", "600")),
+        sell("2026-06-01T10:00:00Z", TOK, "500", "600"),
         // Unpriced sales: neither leg has a market value, so gainUsd is null.
         swap(MAIN, "2026-06-02T10:00:00Z", leg(TOK, "500", null), leg(USDC, "500", null)),
         swap(MAIN, "2026-06-03T10:00:00Z", leg(TOK, "500", null), leg(USDC, "500", null)),
@@ -35,8 +34,8 @@ describe("South Africa 2027: unpriced disposals", () => {
       wallets,
       opening: [opening(MAIN, TOK, "1000", "1000")],
       events: [
-        swap(MAIN, "2026-06-01T10:00:00Z", leg(TOK, "500", "600"), leg(USDC, "600", "600")),
-        swap(MAIN, "2026-06-02T10:00:00Z", leg(TOK, "500", "700"), leg(USDC, "700", "700")),
+        sell("2026-06-01T10:00:00Z", TOK, "500", "600"),
+        sell("2026-06-02T10:00:00Z", TOK, "500", "700"),
       ],
     });
     const r = computeZa2027(reading);

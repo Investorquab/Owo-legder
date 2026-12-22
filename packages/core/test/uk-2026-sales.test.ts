@@ -1,15 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { hmrcUsdMonthly } from "../src/rates/hmrc-monthly";
-import { computeUk2026 } from "../src/packs/uk-2026";
-import type { GroupWallet } from "../src/types";
-import { BONK, BOT, leg, MAIN, OLD, opening, swap, USDC } from "./build";
-
-const group: GroupWallet[] = [
-  { address: MAIN, label: "Main", proof: "signed" },
-  { address: BOT, label: "Bot", proof: "signed" },
-  { address: OLD, label: "Old", proof: "unproven" },
-];
-const rates = hmrcUsdMonthly();
+import { BONK, leg, MAIN, opening, swap, USDC } from "./build";
+import { ukReport } from "./helpers/uk-2026";
 
 describe("UK 2026 to 2027 sales rows", () => {
   it("keeps each swap's own event, signature, proceeds and price on its disposal row", () => {
@@ -26,7 +17,7 @@ describe("UK 2026 to 2027 sales rows", () => {
       leg(USDC, "2673.4", "2673.4"),
     );
     const held = opening(MAIN, BONK, "1000", "1341.2");
-    const r = computeUk2026({ wallets: group, events: [first, second], opening: [held] }, rates);
+    const r = ukReport([first, second], [held]);
 
     expect(r.rows).toHaveLength(2);
     const rowA = r.rows.find((x) => x.eventId === first.id);
