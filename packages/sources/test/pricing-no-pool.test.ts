@@ -1,12 +1,10 @@
 import { D, SOL_MINT, type SwapEvent } from "@owo/core";
 import { afterEach, describe, expect, it } from "vitest";
-import { CoinGecko } from "../src/coingecko";
 import { fillSwapPrices } from "../src/pricing";
+import { coingeckoFor, MAIN } from "./helpers/fixtures";
 import { type StandIn, standIn } from "./stand-in";
 
-const MAIN = "MainWa11et1111111111111111111111111111111111";
 const NOMKT = "NoMarket11111111111111111111111111111111111";
-const noWait = { retries: 0, baseDelayMs: 1, sleep: async () => {} };
 
 let server: StandIn | undefined;
 afterEach(async () => {
@@ -17,7 +15,7 @@ afterEach(async () => {
 describe("fillSwapPrices with no pool", () => {
   it("returns a pool-less swap with an unpriced leg unchanged and makes no market lookup", async () => {
     server = await standIn(() => ({ json: { data: [] } }));
-    const cg = new CoinGecko({ apiKey: "k", plan: "pro", baseUrl: server.url, retry: noWait });
+    const cg = coingeckoFor(server.url);
     const swap: SwapEvent = {
       kind: "swap",
       id: "nopool",

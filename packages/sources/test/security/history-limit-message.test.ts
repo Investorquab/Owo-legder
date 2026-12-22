@@ -2,9 +2,9 @@
 // so an operator can see which endpoint hit its limit.
 import { afterEach, describe, expect, it } from "vitest";
 import { CoinGecko, TooMuchHistory } from "../../src";
+import { noWait } from "../helpers/fixtures";
 import { type StandIn, standIn } from "../stand-in";
 
-const noWait = { retries: 0, baseDelayMs: 1, sleep: async () => {} };
 const W = "7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU";
 let server: StandIn | undefined;
 afterEach(async () => {
@@ -22,7 +22,7 @@ describe("history limit message", () => {
       apiKey: "test",
       plan: "pro",
       baseUrl: server.url,
-      retry: noWait,
+      retry: noWait(),
       maxPagesPerWindow: 5,
     });
     const err = await cg.walletTrades("solana", W, 0, 86_400_000).catch((e: unknown) => e);

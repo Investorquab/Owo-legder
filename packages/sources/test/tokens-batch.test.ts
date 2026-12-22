@@ -1,8 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { CoinGecko } from "../src/coingecko";
+import { coingeckoFor } from "./helpers/fixtures";
 import { type StandIn, standIn } from "./stand-in";
-
-const noWait = { retries: 0, baseDelayMs: 1, sleep: async () => {} };
 
 let server: StandIn | undefined;
 afterEach(async () => {
@@ -13,7 +11,7 @@ afterEach(async () => {
 describe("tokens() batching", () => {
   it("sends no request for an empty address list", async () => {
     server = await standIn(() => ({ json: { data: [] } }));
-    const cg = new CoinGecko({ apiKey: "k", plan: "pro", baseUrl: server.url, retry: noWait });
+    const cg = coingeckoFor(server.url);
     await expect(cg.tokens("solana", [])).resolves.toEqual([]);
     expect(server.hits).toHaveLength(0);
     expect(cg.calls).toBe(0);
@@ -21,7 +19,7 @@ describe("tokens() batching", () => {
 
   it("sends exactly one request carrying all 30 addresses", async () => {
     server = await standIn(() => ({ json: { data: [] } }));
-    const cg = new CoinGecko({ apiKey: "k", plan: "pro", baseUrl: server.url, retry: noWait });
+    const cg = coingeckoFor(server.url);
     const addresses = Array.from({ length: 30 }, (_, i) => `Token${String(i).padStart(2, "0")}`);
     await cg.tokens("solana", addresses);
     expect(server.hits).toHaveLength(1);
